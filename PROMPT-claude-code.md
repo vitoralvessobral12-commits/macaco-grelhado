@@ -43,7 +43,7 @@ D:\Users\projeto-macaco-grelhado\
 ```
 
 ### Pontos importantes
-- **Cardápio:** a fonte principal é `cardapio/src/data/cardapio.ts`. Existe uma **cópia** em `landing-page/src/data/cardapio.ts`; mantenha as duas iguais. Nomes e fotos são reais; **preços e descrições são ilustrativos**.
+- **Cardápio:** editado no painel (🍔 Cardápio) e servido pela API (`GET /cardapio`), guardado no Vercel Blob. `cardapio/src/data/cardapio.ts` (e a cópia na landing) virou o cardápio inicial/reserva; `back-end/src/cardapioInicial.json` é o ponto de partida do servidor. Nomes e fotos são reais; **preços e descrições são ilustrativos**.
 - **Back-end, rotas públicas:** `POST /pedidos` e `GET /pedidos/:id`.
 - **Back-end, rotas do painel:** `POST /painel/login`, mais `GET /painel/pedidos` e `PATCH /painel/pedidos/:id` (`acao`: aceitar, recusar ou avancar). As duas últimas exigem token.
 - **Back-end, rotas do dashboard (gerente):** `POST /dashboard/login` e `GET /dashboard/pedidos?de=&ate=`. O token do atendente é recusado aqui.

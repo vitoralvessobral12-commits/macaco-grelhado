@@ -1,6 +1,7 @@
 // Cardápio da PRÉVIA. Nomes e fotos vêm do Instagram do Macaco Grelhado;
 // descrições e preços são ilustrativos: confirmar com a loja antes de publicar.
 // ATENÇÃO: existe uma cópia deste arquivo em landing-page/src/data/ (usada nos destaques).
+// Este é o cardápio INICIAL e de reserva: o cardápio de verdade é editado no painel e vem da API (GET /cardapio).
 
 export type Categoria = 'burgers' | 'combos' | 'acompanhamentos' | 'bebidas'
 
@@ -73,6 +74,8 @@ export const CATEGORIA_DO_ITEM: Record<string, Categoria> = Object.fromEntries(
   CARDAPIO.flatMap((c) => c.itens.map((i) => [i.id, c.slug])),
 )
 
-export const DESTAQUES = ['b1', 'b3', 'c1'].map((id) => ITENS[id])
+// Destaques iniciais (até 5); depois a loja escolhe os seus no painel
+export const DESTAQUES_INICIAIS = ['b1', 'b3', 'b4', 'c1', 'a2']
+export const DESTAQUES = DESTAQUES_INICIAIS.map((id) => ITENS[id])
 
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })

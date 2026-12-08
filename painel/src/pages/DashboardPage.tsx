@@ -128,6 +128,7 @@ export default function DashboardPage() {
         </div>
         <div className="painel-botoes">
           <Link to="/" className="btn btn-ghost btn-sm">← Pedidos</Link>
+          <Link to="/dashboard/cardapio" className="btn btn-ghost btn-sm">🍔 Cardápio</Link>
           <button type="button" className="btn btn-ghost btn-sm" onClick={deslogar}>Sair do dashboard</button>
         </div>
       </header>

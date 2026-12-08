@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom'
-import { ITENS, brl } from '../../data/cardapio'
+import { brl } from '../../data/cardapio'
 import { FotoItem } from '../components/FotoItem'
 import { Quantidade } from '../components/Quantidade'
 import { Topo } from '../components/Topo'
+import { useCardapio } from '../context/CardapioContext'
 import { useCarrinho } from '../context/CarrinhoContext'
 
 // /cardapio/carrinho: revisar itens antes de finalizar.
 export default function CarrinhoPage() {
   const { linhas, subtotal, quantidade, alterarQtd, remover } = useCarrinho()
+  const { itens } = useCardapio()
 
   if (!quantidade) {
     return (
@@ -29,7 +31,7 @@ export default function CarrinhoPage() {
       <main className="conteudo com-barra">
         <ul className="lista-carrinho">
           {linhas.map((l) => {
-            const item = ITENS[l.itemId]
+            const item = itens[l.itemId]
             return (
               <li key={l.chave}>
                 <FotoItem item={item} className="lc-foto" />

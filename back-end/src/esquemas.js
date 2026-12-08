@@ -60,4 +60,38 @@ const novoPedido = z
     })
     .refine((p) => p.tipo === 'retirada' || (p.bairro && p.endereco && p.endereco.length >= 5), 'Informe bairro, rua e número')
 
-module.exports = { paramsPedido, queryAcompanhar, queryPeriodo, login, acaoPedido, novoPedido }
+// ---------- cardápio (editado no painel) ----------
+const CATEGORIAS = ['burgers', 'combos', 'acompanhamentos', 'bebidas']
+const MAX_DESTAQUES = 5
+
+const paramsItem = z.object({
+    id: z.string().regex(/^[a-z]\d{1,2}$/, 'Item não encontrado')
+})
+
+// Foto: endereço https (Vercel Blob), do próprio servidor (em desenvolvimento) ou das fotos do site (/fotos/...)
+const foto = z
+    .string()
+    .trim()
+    .max(500, 'Endereço da foto muito longo')
+    .regex(/^(https?:\/\/|\/fotos\/)[^\s"'<>]+$/, 'Foto inválida')
+
+const itemCardapio = z.object({
+    categoria: z.enum(CATEGORIAS, { error: 'Escolha a categoria' }),
+    nome: texto(60, 'Nome muito longo (até 60 letras)').min(2, 'Informe o nome'),
+    desc: texto(200, 'Descrição muito longa (até 200 letras)').default(''),
+    preco: z
+        .number({ error: 'Informe o preço' })
+        .min(0.5, 'Informe o preço')
+        .max(1000, 'Preço muito alto')
+        .transform((v) => Math.round(v * 100) / 100),
+    tag: texto(24, 'Etiqueta muito longa (até 24 letras)').optional(),
+    foto: foto.optional(),
+    posicaoFoto: z.string().regex(/^[a-z]+( \d{1,3}%)?$/, 'Enquadramento inválido').optional(),
+    destaque: z.boolean().default(false),
+    ativo: z.boolean().default(true)
+})
+
+module.exports = {
+    paramsPedido, queryAcompanhar, queryPeriodo, login, acaoPedido, novoPedido,
+    paramsItem, itemCardapio, MAX_DESTAQUES
+}

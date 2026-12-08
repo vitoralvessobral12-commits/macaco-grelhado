@@ -1,21 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { CARDAPIO, ITENS, brl } from '../../data/cardapio'
+import { brl } from '../../data/cardapio'
 import { TEMPO_ENTREGA } from '../../data/entrega'
 import { LOJA, situacaoLoja } from '../../data/loja'
 import { URL_LANDING } from '../../config'
 import { BarraCarrinho } from '../components/BarraCarrinho'
 import { FotoItem } from '../components/FotoItem'
+import { useCardapio } from '../context/CardapioContext'
 import { useCarrinho } from '../context/CarrinhoContext'
-
-const FAVORITOS = ['b1', 'b3', 'b4', 'c1', 'a2'].map((id) => ITENS[id])
 
 // /cardapio: lista de categorias e itens.
 export default function CardapioPage() {
   const { qtdDoItem, adicionar } = useCarrinho()
+  const { secoes, destaques } = useCardapio()
   const location = useLocation()
   const navigate = useNavigate()
-  const [ativa, setAtiva] = useState<string>(CARDAPIO[0].slug)
+  const [ativa, setAtiva] = useState<string>(secoes[0]?.slug ?? '')
   const [situacao] = useState(() => situacaoLoja()) // aberto ou fechado, pelo horário da loja
   const [aviso, setAviso] = useState<string | null>((location.state as { adicionado?: string } | null)?.adicionado ?? null)
   const abasRef = useRef<HTMLDivElement>(null)
@@ -26,12 +26,12 @@ export default function CardapioPage() {
       (entradas) => entradas.forEach((e) => e.isIntersecting && setAtiva(e.target.id)),
       { rootMargin: '-45% 0px -50% 0px' },
     )
-    CARDAPIO.forEach((c) => {
+    secoes.forEach((c) => {
       const el = document.getElementById(c.slug)
       if (el) obs.observe(el)
     })
     return () => obs.disconnect()
-  }, [])
+  }, [secoes])
 
   // Mantém a aba ativa visível na barra de abas (rolagem horizontal).
   useEffect(() => {
@@ -83,7 +83,7 @@ export default function CardapioPage() {
 
       <nav className="abas" aria-label="Categorias">
         <div className="conteudo abas-trilho" ref={abasRef}>
-          {CARDAPIO.map((c) => (
+          {secoes.map((c) => (
             <button
               key={c.slug}
               type="button"
@@ -98,22 +98,24 @@ export default function CardapioPage() {
       </nav>
 
       <main className="conteudo com-barra">
-        <section className="favoritos" aria-label="Favoritos da casa">
-          <h2 className="display">🔥 Favoritos da casa</h2>
-          <div className="favoritos-trilho">
-            {FAVORITOS.map((item) => (
-              <Link to={`/cardapio/item/${item.id}`} className="favorito" key={item.id}>
-                <FotoItem item={item} prioridade />
-                <div>
-                  <b>{item.nome}</b>
-                  <span>{brl(item.preco)}</span>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </section>
+        {destaques.length > 0 && (
+          <section className="favoritos" aria-label="Favoritos da casa">
+            <h2 className="display">🔥 Favoritos da casa</h2>
+            <div className="favoritos-trilho">
+              {destaques.map((item) => (
+                <Link to={`/cardapio/item/${item.id}`} className="favorito" key={item.id}>
+                  <FotoItem item={item} prioridade />
+                  <div>
+                    <b>{item.nome}</b>
+                    <span>{brl(item.preco)}</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
-        {CARDAPIO.map((cat) => (
+        {secoes.map((cat) => (
           <section className="categoria" id={cat.slug} key={cat.slug}>
             <h2 className="display">{cat.nome}</h2>
             {cat.itens.map((item) => {

@@ -8,3 +8,10 @@ export const URL_CARDAPIO = (
 ).replace(/\/$/, '')
 
 export const linkCardapio = (caminho = '/cardapio') => `${URL_CARDAPIO}${caminho}`
+
+// Endereço da API (back-end), para buscar os destaques escolhidos pela loja no painel.
+// Em produção: defina VITE_URL_API no Vercel. Em desenvolvimento: mesmo computador na porta 4002.
+export const URL_API = (
+  import.meta.env.VITE_URL_API ||
+    (import.meta.env.DEV ? `${window.location.protocol}//${window.location.hostname}:4002` : '')
+).replace(/\/$/, '')

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import LoginPage from './pages/LoginPage'
 import PedidosPage from './pages/PedidosPage'
 import DashboardPage from './pages/DashboardPage'
+import CardapioEditorPage from './pages/CardapioEditorPage'
 import { RotaProtegida } from './components/RotaProtegida'
 import './painel.css'
 
@@ -14,6 +15,23 @@ export default function App() {
         element={
           <RotaProtegida>
             <PedidosPage />
+          </RotaProtegida>
+        }
+      />
+      {/* Cardápio: atendente (pelo painel) e gerente (pelo dashboard) editam */}
+      <Route
+        path="/cardapio"
+        element={
+          <RotaProtegida>
+            <CardapioEditorPage acesso="painel" />
+          </RotaProtegida>
+        }
+      />
+      <Route
+        path="/dashboard/cardapio"
+        element={
+          <RotaProtegida acesso="dashboard">
+            <CardapioEditorPage acesso="dashboard" />
           </RotaProtegida>
         }
       />

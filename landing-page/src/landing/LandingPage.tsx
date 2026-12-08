@@ -1,7 +1,8 @@
 import { linkCardapio } from '../config'
 import { Estrelas, IconeWhatsApp } from '../components/Icones'
 import { LOJA } from '../data/loja'
-import { DESTAQUES, ITENS, brl } from '../data/cardapio'
+import { ITENS, brl } from '../data/cardapio'
+import { useDestaques } from '../data/useDestaques'
 import './landing.css'
 
 // Burgers com nome de macaco (seção "fome de gorila")
@@ -30,6 +31,7 @@ const PASSOS = [
 ]
 
 export default function LandingPage() {
+  const destaques = useDestaques()
   return (
     <div className="landing">
       <header className="nav">
@@ -93,7 +95,7 @@ export default function LandingPage() {
           <h2 className="titulo display">Os mais pedidos</h2>
           <p className="subtitulo">Uma amostra do cardápio. Toque no item para ver os detalhes e pedir.</p>
           <div className="grade3">
-            {DESTAQUES.map((item) => (
+            {destaques.map((item) => (
               <a href={linkCardapio(`/cardapio/item/${item.id}`)} className="destaque" key={item.id}>
                 <div className="foto">
                   <img src={item.foto} alt={item.nome} loading="lazy" />

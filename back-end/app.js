@@ -16,6 +16,8 @@ const app = express()
 const pedidoRoutes = require('./src/routes/pedidoRoutes')
 const painelRoutes = require('./src/routes/painelRoutes')
 const dashboardRoutes = require('./src/routes/dashboardRoutes')
+const cardapioRoutes = require('./src/routes/cardapioRoutes')
+const { usarBlob, PASTA_FOTOS } = require('./src/armazenamentoCardapio')
 
 // Atrás do proxy do Render: usa o IP real do visitante (necessário para o limite por IP)
 app.set('trust proxy', 1)
@@ -29,7 +31,7 @@ app.use(helmet())
 app.use(
     cors({
         origin: config.origens.length ? config.origens : !config.producao,
-        methods: ['GET', 'POST', 'PATCH'],
+        methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
         allowedHeaders: ['Content-Type', 'Authorization']
     })
 )
@@ -43,9 +45,18 @@ app.get('/health', (req, res) => {
 
 app.use(limiteGeral)
 
+// Sem o Vercel Blob (no computador), as fotos enviadas pelo painel ficam em data/fotos/
+if (!usarBlob) {
+    app.use('/fotos-enviadas', (req, res, next) => {
+        res.set('Cross-Origin-Resource-Policy', 'cross-origin') // deixa o site do cardápio mostrar a foto
+        next()
+    }, express.static(PASTA_FOTOS, { fallthrough: false, dotfiles: 'deny' }))
+}
+
 app.use(pedidoRoutes)
 app.use(painelRoutes)
 app.use(dashboardRoutes)
+app.use(cardapioRoutes)
 
 app.use((req, res) => {
     res.status(404).json({ error: 'Rota não encontrada' })

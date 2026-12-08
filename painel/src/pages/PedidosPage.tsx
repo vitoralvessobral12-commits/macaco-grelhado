@@ -133,6 +133,7 @@ export default function PedidosPage() {
           ) : (
             <button type="button" className="btn btn-primary btn-sm" onClick={ativarSom}>🔕 Ativar som</button>
           )}
+          <Link to="/cardapio" className="btn btn-ghost btn-sm">🍔 Cardápio</Link>
           <Link to="/dashboard" className="btn btn-ghost btn-sm" title="Pede o login do gerente">📊 Ver dashboard</Link>
           <button type="button" className="btn btn-ghost btn-sm" onClick={deslogar}>Sair</button>
         </div>

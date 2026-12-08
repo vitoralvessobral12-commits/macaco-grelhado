@@ -35,6 +35,14 @@ A prévia é **simples de propósito** (sem banco de dados e sem segurança pesa
 - **Planilha do Excel:** botão "📥 Baixar planilha" gera um `.xlsx` do período, com as abas Resumo (números e comparação, categorias, pagamentos, entrega × retirada, bairros), Por dia, Produtos, Pedidos e Horários.
 - **Vendas de demonstração:** `npm run demo:vendas` no back-end gera 60 dias de vendas marcadas como `demo`, e `npm run demo:limpar` apaga.
 
+### Cardápio editável pelo painel
+- Botão **"🍔 Cardápio"** no painel (atendente) e no dashboard (gerente): os dois podem editar.
+- Cadastrar, editar, pausar ("acabou hoje") e excluir itens, com **foto** (enviada do celular ou do computador, ou por link), nome, descrição, preço, categoria e etiqueta.
+- **Até 5 destaques**, com estrela: aparecem em "Favoritos da casa" no cardápio e em "Os mais pedidos" na landing.
+- Os dados e as fotos ficam no **Vercel Blob**, para não se perderem quando o Render reinicia.
+- O **preço do pedido agora vem do servidor**: o cliente não consegue mais alterar o valor.
+- Se a API cair, o cardápio e a landing mostram o cardápio fixo do código.
+
 ### Sugestão de rua
 - Busca primeiro no **ViaCEP** (base dos Correios, que tem as ruas de Sobral bem completas, com bairro e CEP). Se não achar, tenta o **OpenStreetMap**. As duas são gratuitas e sem chave, e só buscam em Sobral/CE. As sugestões aparecem a partir de 4 letras.
 - Se o bairro da rua estiver na lista de entrega, ele já é selecionado.

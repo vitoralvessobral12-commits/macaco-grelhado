@@ -1,18 +1,21 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { CATEGORIA_DO_ITEM, ITENS, brl } from '../../data/cardapio'
+import { brl } from '../../data/cardapio'
 import { FotoItem } from '../components/FotoItem'
 import { Quantidade } from '../components/Quantidade'
 import { Topo } from '../components/Topo'
+import { useCardapio } from '../context/CardapioContext'
 import { useCarrinho } from '../context/CarrinhoContext'
 
 // Sugestões que aparecem na página dos burgers (vão direto para o carrinho).
-const PECA_JUNTO = ['d1', 'd2', 'a1'].map((id) => ITENS[id])
+const PECA_JUNTO = ['d1', 'd2', 'a1']
 
 // /cardapio/item/:id: detalhes do item, quantidade e observação.
 export default function ItemPage() {
   const { id } = useParams()
-  const item = id ? ITENS[id] : undefined
+  const { itens, categoriaDo } = useCardapio()
+  const item = id ? itens[id] : undefined
+  const pecaJunto = PECA_JUNTO.map((i) => itens[i]).filter(Boolean)
   const { adicionar, qtdDoItem } = useCarrinho()
   const navigate = useNavigate()
   const [qtd, setQtd] = useState(1)
@@ -60,10 +63,10 @@ export default function ItemPage() {
           onChange={(e) => setObs(e.target.value)}
         />
 
-        {CATEGORIA_DO_ITEM[item.id] === 'burgers' && (
+        {categoriaDo[item.id] === 'burgers' && pecaJunto.length > 0 && (
           <section className="peca-junto">
             <h3 className="display">Peça junto</h3>
-            {PECA_JUNTO.map((extra) => {
+            {pecaJunto.map((extra) => {
               const qtdExtra = qtdDoItem(extra.id)
               return (
                 <div className="extra" key={extra.id}>

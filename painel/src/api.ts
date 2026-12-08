@@ -62,6 +62,7 @@ async function chamar<T>(caminho: string, opcoes: RequestInit = {}, acesso: Aces
       ...opcoes,
       headers: {
         'Content-Type': 'application/json',
+        ...(opcoes.headers as Record<string, string>),
         ...(token && { Authorization: `Bearer ${token}` }),
       },
     })
@@ -93,5 +94,48 @@ export const executarAcao = (id: string, acao: Acao, motivo?: string) =>
 // Dashboard (só gerente): pedidos criados entre "de" e "ate" (em milissegundos)
 export const pedidosDoPeriodo = (de: number, ate: number) =>
   chamar<Pedido[]>(`/dashboard/pedidos?de=${de}&ate=${ate}`, {}, 'dashboard')
+
+// ---------- Cardápio (atendente e gerente editam) ----------
+export type CategoriaCardapio = 'burgers' | 'combos' | 'acompanhamentos' | 'bebidas'
+
+export type ItemCardapio = {
+  id: string
+  categoria: CategoriaCardapio
+  nome: string
+  desc: string
+  preco: number
+  tag?: string
+  foto?: string
+  posicaoFoto?: string
+  destaque: boolean
+  ativo: boolean
+}
+
+export type DadosItem = Omit<ItemCardapio, 'id'>
+
+export const MAX_DESTAQUES = 5
+
+export const listarCardapio = (acesso: Acesso) =>
+  chamar<{ categorias: { slug: CategoriaCardapio; nome: string }[]; itens: ItemCardapio[] }>('/painel/cardapio', {}, acesso)
+
+export const salvarItem = (acesso: Acesso, dados: DadosItem, id?: string) =>
+  chamar<ItemCardapio>(id ? `/painel/cardapio/itens/${id}` : '/painel/cardapio/itens', {
+    method: id ? 'PUT' : 'POST',
+    body: JSON.stringify(dados),
+  }, acesso)
+
+export const apagarItem = (acesso: Acesso, id: string) =>
+  chamar<void>(`/painel/cardapio/itens/${id}`, { method: 'DELETE' }, acesso)
+
+export const enviarFoto = (acesso: Acesso, foto: Blob) =>
+  chamar<{ url: string }>('/painel/cardapio/foto', { method: 'POST', body: foto, headers: { 'Content-Type': foto.type } }, acesso)
+
+// Endereço do site do cardápio: as fotos iniciais ficam lá (/fotos/...), as novas já vêm com o endereço completo.
+export const URL_CARDAPIO = (
+  import.meta.env.VITE_URL_CARDAPIO ||
+    (import.meta.env.DEV ? `${window.location.protocol}//${window.location.hostname}:5181` : '')
+).replace(/\/$/, '')
+
+export const enderecoFoto = (foto?: string) => (!foto ? '' : foto.startsWith('/') ? `${URL_CARDAPIO}${foto}` : foto)
 
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })

@@ -32,6 +32,10 @@ flowchart LR
     PA -- "GET /painel/pedidos<br/>(a cada 2 s)" --> API
     PA -- "PATCH /painel/pedidos/:id<br/>(aceitar, recusar, avançar)" --> API
     PA -- "POST /dashboard/login<br/>GET /dashboard/pedidos<br/>(só gerente)" --> API
+    PA -- "editar cardápio, fotos<br/>e destaques" --> API
+    CA -- "GET /cardapio" --> API
+    LP -- "GET /cardapio<br/>(destaques)" --> API
+    API -. "cardápio e fotos" .-> BLOB[("☁️ Vercel Blob")]
     CA -. "sugestão de rua" .-> CEP([🗺️ ViaCEP<br/>reserva: OpenStreetMap])
 
     LP -. "Avaliar no Google<br/>WhatsApp · Maps · Instagram" .-> EXT([🌐 links externos])
@@ -216,6 +220,9 @@ src/
 ├── pages/LoginPage.tsx            ← e-mail + senha (serve para o painel e para o dashboard)
 ├── pages/PedidosPage.tsx          ← 3 colunas, busca a cada 2 s, som, botão "Ver dashboard"
 ├── pages/DashboardPage.tsx        ← números, filtros de período e gráficos (só gerente)
+├── pages/CardapioEditorPage.tsx   ← /cardapio e /dashboard/cardapio: itens, fotos, preços e até 5 destaques
+├── components/FormItem.tsx        ← formulário do item, com envio de foto e prévia
+├── foto.ts                        ← reduz a foto no navegador antes de enviar (até 1200 px, WEBP)
 ├── components/GraficoBarras.tsx   ← gráfico de barras em HTML/CSS (vertical e horizontal)
 ├── dashboard.ts                   ← períodos e cálculos (faturamento, mais vendidos...)
 ├── planilha.ts                    ← gera a planilha do Excel do período (ExcelJS, carregado só no clique)
@@ -248,6 +255,9 @@ src/middlewares/limites.js      ← rate limiting (geral, login e novos pedidos)
 src/routes/pedidoRoutes.js      ← rotas públicas (cliente)
 src/routes/painelRoutes.js      ← login + rotas da loja (atendente)
 src/routes/dashboardRoutes.js   ← login do gerente + pedidos por período
+src/routes/cardapioRoutes.js    ← cardápio público + edição pela equipe + envio de foto
+src/armazenamentoCardapio.js    ← guarda o cardápio e as fotos no Vercel Blob (ou em data/ no computador)
+src/cardapioInicial.json        ← cardápio de partida (gerado do cardapio.ts)
 src/middlewares/autenticar.js   ← confere o token JWT e o papel (atendente ou gerente)
 scripts/demo-vendas.js          ← gera ou apaga vendas de demonstração
 src/armazenamento.js            ← lê e grava data/pedidos.json
@@ -259,6 +269,10 @@ data/pedidos.json               ← os pedidos (criado sozinho; fora do git)
 |---|---|---|---|---|
 | POST | `/pedidos` | cardápio | ❌ | Cria o pedido e devolve o `id` |
 | GET | `/pedidos/:id?chave=` | cardápio | 🔑 chave do pedido | Mostra o pedido (acompanhamento). Sem a chave secreta, responde 404 |
+| GET | `/cardapio` | cardápio e landing | ❌ | Itens disponíveis (os pausados não aparecem) e destaques |
+| GET | `/painel/cardapio` | painel | ✅ atendente ou gerente | Todos os itens, inclusive os pausados |
+| POST / PUT / DELETE | `/painel/cardapio/itens[/:id]` | painel | ✅ atendente ou gerente | Criar, editar e excluir item (máximo de 5 destaques) |
+| POST | `/painel/cardapio/foto` | painel | ✅ atendente ou gerente | Foto JPG, PNG ou WEBP de até 3 MB. O tipo real é conferido pelos bytes do arquivo |
 | GET | `/health` | monitoramento | ❌ | `{ status: "ok" }` (UptimeRobot e para "acordar" o servidor) |
 | POST | `/painel/login` | painel | ❌ | Confere e-mail e senha e devolve o token (12 h) |
 | GET | `/painel/pedidos` | painel | ✅ | Lista todos os pedidos |
@@ -289,7 +303,7 @@ data/pedidos.json               ← os pedidos (criado sozinho; fora do git)
 
 | Quero mudar… | Arquivo |
 |---|---|
-| Itens, preços, fotos e descrições | `cardapio/src/data/cardapio.ts` (**e copiar** para `landing-page/src/data/cardapio.ts`) |
+| Itens, preços, fotos, descrições e destaques | **Painel → 🍔 Cardápio** (o `cardapio.ts` agora é só o cardápio inicial e a reserva se a API cair) |
 | Bairros, frete e tempo de entrega | `cardapio/src/data/entrega.ts` |
 | Telefone, endereço, Instagram, link do Google | `src/data/loja.ts` (landing **e** cardápio) |
 | Login do painel ou do gerente | `back-end/.env` → reiniciar o back-end |

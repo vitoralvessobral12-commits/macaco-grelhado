@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ITENS, brl } from '../../data/cardapio'
+import { brl } from '../../data/cardapio'
 import { BAIRROS, TEMPO_ENTREGA, TEMPO_RETIRADA } from '../../data/entrega'
 import { LOJA } from '../../data/loja'
 import { BuscaEndereco } from '../components/BuscaEndereco'
 import { Topo } from '../components/Topo'
+import { useCardapio } from '../context/CardapioContext'
 import { useCarrinho } from '../context/CarrinhoContext'
 import { NOME_PAGAMENTO, enviarPedido, linkDoPedido } from '../pedidos'
 import type { NovoPedido, Pagamento, TipoPedido } from '../pedidos'
@@ -57,6 +58,7 @@ const paraNumero = (v: string) => Number(v.replace(/[^\d,]/g, '').replace(',', '
 // /cardapio/finalizar: dados do cliente, entrega e pagamento.
 export default function FinalizarPage() {
   const { linhas, subtotal, quantidade, limpar } = useCarrinho()
+  const { itens } = useCardapio()
   const navigate = useNavigate()
   const [d, setD] = useState<Dados>(carregarDados)
   const [erros, setErros] = useState<Partial<Record<keyof Dados, string>>>({})
@@ -102,7 +104,7 @@ export default function FinalizarPage() {
       ...(d.tipo === 'entrega' && { bairro: d.bairro, endereco: d.endereco.trim(), referencia: d.referencia.trim() }),
       pagamento: d.pagamento,
       ...(d.pagamento === 'dinheiro' && !d.semTroco && { trocoPara: paraNumero(d.trocoPara) }),
-      itens: linhas.map((l) => ({ itemId: l.itemId, nome: ITENS[l.itemId].nome, preco: ITENS[l.itemId].preco, qtd: l.qtd, obs: l.obs })),
+      itens: linhas.map((l) => ({ itemId: l.itemId, nome: itens[l.itemId].nome, preco: itens[l.itemId].preco, qtd: l.qtd, obs: l.obs })),
       frete,
     }
     setEnviando(true)

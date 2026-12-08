@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { ITENS } from '../../data/cardapio'
+import { useCardapio } from './CardapioContext'
 
 // Uma linha do carrinho. O mesmo item com observações diferentes vira linhas separadas
 // (ex.: 1 Clássico normal + 1 Clássico "sem cebola").
@@ -23,22 +23,25 @@ const CarrinhoCtx = createContext<Carrinho | null>(null)
 function carregar(): Linha[] {
   try {
     const salvo: Linha[] = JSON.parse(localStorage.getItem(CHAVE_STORAGE) || '[]')
-    return salvo.filter((l) => ITENS[l.itemId] && l.qtd > 0)
+    return salvo.filter((l) => l.itemId && l.qtd > 0)
   } catch {
     return []
   }
 }
 
 export function CarrinhoProvider({ children }: { children: ReactNode }) {
-  const [linhas, setLinhas] = useState<Linha[]>(carregar)
+  const { itens } = useCardapio()
+  const [salvas, setLinhas] = useState<Linha[]>(carregar)
+  // Item que saiu do cardápio (ou foi pausado pela loja) some do carrinho
+  const linhas = useMemo(() => salvas.filter((l) => itens[l.itemId]), [salvas, itens])
 
   useEffect(() => {
     try {
-      localStorage.setItem(CHAVE_STORAGE, JSON.stringify(linhas))
+      localStorage.setItem(CHAVE_STORAGE, JSON.stringify(salvas))
     } catch {
       /* navegação anônima: segue sem salvar */
     }
-  }, [linhas])
+  }, [salvas])
 
   const valor = useMemo<Carrinho>(() => {
     const adicionar = (itemId: string, qtd = 1, obs = '') => {
@@ -57,14 +60,14 @@ export function CarrinhoProvider({ children }: { children: ReactNode }) {
     return {
       linhas,
       quantidade: linhas.reduce((s, l) => s + l.qtd, 0),
-      subtotal: linhas.reduce((s, l) => s + ITENS[l.itemId].preco * l.qtd, 0),
+      subtotal: linhas.reduce((s, l) => s + itens[l.itemId].preco * l.qtd, 0),
       qtdDoItem: (itemId) => linhas.filter((l) => l.itemId === itemId).reduce((s, l) => s + l.qtd, 0),
       adicionar,
       alterarQtd,
       remover: (chave) => setLinhas((atual) => atual.filter((l) => l.chave !== chave)),
       limpar: () => setLinhas([]),
     }
-  }, [linhas])
+  }, [linhas, itens])
 
   return <CarrinhoCtx.Provider value={valor}>{children}</CarrinhoCtx.Provider>
 }

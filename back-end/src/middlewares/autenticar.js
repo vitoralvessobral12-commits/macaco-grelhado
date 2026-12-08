@@ -39,4 +39,16 @@ function autenticarGerente(req, res, next) {
     next()
 }
 
-module.exports = { autenticarLoja, autenticarGerente }
+// Deixa passar a equipe toda (atendente ou gerente): usado para editar o cardápio
+function autenticarEquipe(req, res, next) {
+    const decoded = lerToken(req)
+
+    if (!decoded || (decoded.papel !== 'atendente' && decoded.papel !== 'gerente')) {
+        return res.status(401).json({ error: 'Sessão expirada, faça login novamente' })
+    }
+
+    req.equipe = { usuario: decoded.usuario, papel: decoded.papel }
+    next()
+}
+
+module.exports = { autenticarLoja, autenticarGerente, autenticarEquipe }
