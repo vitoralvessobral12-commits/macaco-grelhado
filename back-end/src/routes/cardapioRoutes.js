@@ -8,6 +8,7 @@ const { validar } = require('./../middlewares/validar')
 const { paramsItem, itemCardapio, MAX_DESTAQUES } = require('./../esquemas')
 const { tipoReal, salvarFoto } = require('./../fotos')
 const { ErroApi, tratar } = require('./../tratar')
+const { registrar, diferencas } = require('./../contas')
 const { CATEGORIAS } = require('./../categorias')
 
 // Cardápio: o cliente lê; atendente e gerente editam pelo painel.
@@ -62,24 +63,33 @@ router.post('/painel/cardapio/itens', autenticarEquipe, validar({ body: itemCard
         await conferirDestaques(transaction)
         return novo
     })
+    await registrar(req, 'item.criar', item.nome, { preco: item.preco, categoria: item.categoria })
     res.status(201).json(item.paraApi())
 }))
 
+const CAMPOS_REGISTRADOS = ['nome', 'desc', 'preco', 'categoria', 'tag', 'foto', 'destaque', 'ativo']
+
 router.put('/painel/cardapio/itens/:id', autenticarEquipe, validar({ params: paramsItem, body: itemCardapio }), tratar(async (req, res) => {
+    let antes
     const item = await sequelize.transaction(async (transaction) => {
         const atual = await ItemCardapio.findByPk(req.validado.params.id, { transaction })
         if (!atual) throw new ErroApi(404, 'Item não encontrado')
+        antes = atual.paraApi()
         // Mudar de categoria não troca o código (b1, c2...)
         await atual.update(paraColunas(req.validado.body), { transaction })
         await conferirDestaques(transaction)
         return atual
     })
+    const mudou = diferencas(antes, item.paraApi(), CAMPOS_REGISTRADOS)
+    if (mudou) await registrar(req, 'item.editar', item.nome, mudou)
     res.json(item.paraApi())
 }))
 
 router.delete('/painel/cardapio/itens/:id', autenticarEquipe, validar({ params: paramsItem }), tratar(async (req, res) => {
-    const apagados = await ItemCardapio.destroy({ where: { id: req.validado.params.id } })
-    if (!apagados) throw new ErroApi(404, 'Item não encontrado')
+    const item = await ItemCardapio.findByPk(req.validado.params.id)
+    if (!item) throw new ErroApi(404, 'Item não encontrado')
+    await item.destroy()
+    await registrar(req, 'item.excluir', item.nome, { preco: item.preco })
     res.status(204).end()
 }))
 

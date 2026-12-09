@@ -30,6 +30,49 @@ const login = z.object({
     senha: z.string({ error: 'Informe a senha' }).min(1, 'Informe a senha').max(100, 'Senha inválida')
 })
 
+// ---------- contas da equipe ----------
+// Senhas que aparecem no topo das listas de vazamentos (inclui as de teste da prévia)
+const SENHAS_FRACAS = new Set([
+    '12345678', '123456789', '1234567890', '87654321', '11111111', '00000000', 'senha123', 'senha1234',
+    'password', 'password1', 'qwerty123', 'abc12345', 'macaco123', 'macacogrelhado', 'gerente123', 'atendente1'
+])
+
+const senhaForte = z
+    .string({ error: 'Informe a senha' })
+    .min(8, 'A senha precisa ter pelo menos 8 caracteres')
+    .max(72, 'Senha muito longa (até 72 caracteres)')
+    .refine((s) => /[a-zA-Z]/.test(s) && /\d/.test(s), 'Use letras e números na senha')
+    .refine((s) => !SENHAS_FRACAS.has(s.toLowerCase()), 'Essa senha é muito comum. Escolha outra.')
+
+const email = z.string({ error: 'Informe o e-mail' }).trim().toLowerCase().max(100, 'E-mail muito longo').email('E-mail inválido')
+const nomePessoa = texto(60, 'Nome muito longo').min(2, 'Informe o nome')
+
+const paramsUsuario = z.object({
+    id: z.string().regex(/^\d{1,9}$/, 'Conta não encontrada').transform(Number)
+})
+
+const novoUsuario = z
+    .object({ nome: nomePessoa, email, senha: senhaForte, papel: z.enum(['gerente', 'atendente'], { error: 'Escolha o papel' }) })
+    .refine((u) => !u.senha.toLowerCase().includes(u.email.split('@')[0]), 'A senha não pode conter o e-mail')
+
+const alterarUsuario = z
+    .object({
+        nome: nomePessoa.optional(),
+        papel: z.enum(['gerente', 'atendente']).optional(),
+        ativo: z.boolean().optional(),
+        senha: senhaForte.optional()
+    })
+    .refine((u) => Object.keys(u).length > 0, 'Nada para alterar')
+
+const trocarSenha = z.object({
+    atual: z.string({ error: 'Informe a senha atual' }).min(1, 'Informe a senha atual').max(100),
+    nova: senhaForte
+})
+
+const queryRegistros = z.object({
+    limite: z.coerce.number().int().min(1).max(500).default(150)
+})
+
 const acaoPedido = z.object({
     acao: z.enum(['aceitar', 'recusar', 'avancar'], { error: 'Ação inválida' }),
     motivo: texto(200, 'Motivo muito longo').optional()
@@ -93,5 +136,6 @@ const itemCardapio = z.object({
 
 module.exports = {
     paramsPedido, queryAcompanhar, queryPeriodo, login, acaoPedido, novoPedido,
-    paramsItem, itemCardapio, MAX_DESTAQUES
+    paramsItem, itemCardapio, MAX_DESTAQUES,
+    paramsUsuario, novoUsuario, alterarUsuario, trocarSenha, queryRegistros
 }

@@ -8,14 +8,7 @@ function iguais(a, b) {
     return crypto.timingSafeEqual(ha, hb)
 }
 
-// Confere e-mail (sem diferenciar maiúsculas) e senha de um login fixo do .env
-function loginConfere(conta, usuario, senha) {
-    const emailOk = iguais(String(usuario).trim().toLowerCase(), conta.usuario)
-    const senhaOk = iguais(senha, conta.senha)
-    return emailOk && senhaOk
-}
-
 // Chave secreta do pedido (32 caracteres hex): sem ela, não dá para ver o pedido de outra pessoa
 const novaChave = () => crypto.randomBytes(16).toString('hex')
 
-module.exports = { iguais, loginConfere, novaChave }
+module.exports = { iguais, novaChave }

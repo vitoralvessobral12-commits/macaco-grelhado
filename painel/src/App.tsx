@@ -3,6 +3,7 @@ import LoginPage from './pages/LoginPage'
 import PedidosPage from './pages/PedidosPage'
 import DashboardPage from './pages/DashboardPage'
 import CardapioEditorPage from './pages/CardapioEditorPage'
+import EquipePage from './pages/EquipePage'
 import { RotaProtegida } from './components/RotaProtegida'
 import './painel.css'
 
@@ -32,6 +33,14 @@ export default function App() {
         element={
           <RotaProtegida acesso="dashboard">
             <CardapioEditorPage acesso="dashboard" />
+          </RotaProtegida>
+        }
+      />
+      <Route
+        path="/dashboard/equipe"
+        element={
+          <RotaProtegida acesso="dashboard">
+            <EquipePage />
           </RotaProtegida>
         }
       />

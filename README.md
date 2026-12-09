@@ -221,6 +221,8 @@ src/
 ├── pages/LoginPage.tsx            ← e-mail + senha (serve para o painel e para o dashboard)
 ├── pages/PedidosPage.tsx          ← 3 colunas, busca a cada 2 s, som, botão "Ver dashboard"
 ├── pages/DashboardPage.tsx        ← números, filtros de período e gráficos (só gerente)
+├── pages/EquipePage.tsx           ← /dashboard/equipe: contas da equipe e histórico de alterações
+├── components/ModalSenha.tsx      ← "Minha senha" (painel e equipe)
 ├── pages/CardapioEditorPage.tsx   ← /cardapio e /dashboard/cardapio: itens, fotos, preços e até 5 destaques
 ├── components/FormItem.tsx        ← formulário do item, com envio de foto e prévia
 ├── foto.ts                        ← reduz a foto no navegador antes de enviar (até 1200 px, WEBP)
@@ -266,7 +268,12 @@ src/models/pedido.js            ← tabela "pedidos" (número sequencial + chave
 src/models/itemCardapio.js      ← tabela "itens_cardapio"
 src/fotos.js                    ← fotos enviadas: Vercel Blob (ou data/fotos no computador)
 src/tratar.js                   ← erros de regra de negócio (ErroApi) das rotas assíncronas
-scripts/criarTabelas.js         ← npm run db:criar: cria as tabelas e o cardápio inicial
+scripts/criarTabelas.js         ← npm run db:criar: tabelas, cardápio inicial e as primeiras contas
+src/models/usuario.js           ← tabela "usuarios" (senha com bcrypt, papel, ativo, versaoToken)
+src/models/registro.js          ← tabela "registros": histórico de quem fez o quê
+src/contas.js                   ← login (bcrypt), token e gravação do histórico
+src/routes/contaRoutes.js       ← /painel/login, /dashboard/login, /conta e /conta/senha
+src/routes/equipeRoutes.js      ← contas da equipe e histórico (só gerente)
 .env / .env.example             ← logins do painel e do gerente, JWT_SECRET, PORT
 ```
 
@@ -278,6 +285,9 @@ scripts/criarTabelas.js         ← npm run db:criar: cria as tabelas e o cardá
 | GET | `/painel/cardapio` | painel | ✅ atendente ou gerente | Todos os itens, inclusive os pausados |
 | POST / PUT / DELETE | `/painel/cardapio/itens[/:id]` | painel | ✅ atendente ou gerente | Criar, editar e excluir item (máximo de 5 destaques) |
 | POST | `/painel/cardapio/foto` | painel | ✅ atendente ou gerente | Foto JPG, PNG ou WEBP de até 3 MB. O tipo real é conferido pelos bytes do arquivo |
+| GET | `/conta` · POST `/conta/senha` | painel e dashboard | ✅ qualquer conta | Quem está logado · trocar a própria senha (derruba os outros logins) |
+| GET / POST / PATCH | `/dashboard/usuarios[/:id]` | equipe | ✅ gerente | Listar, criar, desativar, trocar senha e papel |
+| GET | `/dashboard/registros` | equipe | ✅ gerente | Histórico de alterações (cardápio, pedidos, contas, logins) |
 | GET | `/health` | monitoramento | ❌ | `{ status: "ok" }` (UptimeRobot e para "acordar" o servidor) |
 | POST | `/painel/login` | painel | ❌ | Confere e-mail e senha e devolve o token (12 h) |
 | GET | `/painel/pedidos` | painel | ✅ | Lista todos os pedidos |

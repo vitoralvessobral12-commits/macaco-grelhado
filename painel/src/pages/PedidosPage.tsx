@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { SessaoExpirada, executarAcao, listarPedidos, sair } from '../api'
+import { SessaoExpirada, executarAcao, lerConta, listarPedidos, sair } from '../api'
 import type { Acao, Pedido } from '../api'
 import { PedidoCard } from '../components/PedidoCard'
 import { ModalRecusa } from '../components/ModalRecusa'
+import { ModalSenha } from '../components/ModalSenha'
 import { desligarSom, liberarSom, somLiberado, tocarAlerta } from '../som'
 
 const INTERVALO_MS = 2000
@@ -19,6 +20,8 @@ export default function PedidosPage() {
   const [agora, setAgora] = useState(Date.now)
   const [som, setSom] = useState(somLiberado)
   const vistos = useRef<Set<string> | null>(null)
+  const [conta] = useState(() => lerConta('painel'))
+  const [minhaSenha, setMinhaSenha] = useState(false)
 
   const deslogar = useCallback(() => {
     sair()
@@ -125,6 +128,7 @@ export default function PedidosPage() {
             <span className={`conexao ${semConexao ? 'off' : 'on'}`}>
               {semConexao ? '● Sem conexão' : '● Recebendo pedidos'}
             </span>
+            {conta && <span className="conta-logada">· {conta.nome}</span>}
           </div>
         </div>
         <div className="painel-botoes">
@@ -135,6 +139,7 @@ export default function PedidosPage() {
           )}
           <Link to="/cardapio" className="btn btn-ghost btn-sm">🍔 Cardápio</Link>
           <Link to="/dashboard" className="btn btn-ghost btn-sm" title="Pede o login do gerente">📊 Ver dashboard</Link>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMinhaSenha(true)}>🔑 Minha senha</button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={deslogar}>Sair</button>
         </div>
       </header>
@@ -160,6 +165,8 @@ export default function PedidosPage() {
           onConfirmar={(motivo) => agir(recusando, 'recusar', motivo)}
         />
       )}
+
+      {minhaSenha && <ModalSenha acesso="painel" onFechar={() => setMinhaSenha(false)} onTrocada={() => { setMinhaSenha(false); setErroAcao(null) }} />}
     </div>
   )
 }

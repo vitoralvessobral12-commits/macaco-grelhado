@@ -1,14 +1,11 @@
 const express = require('express')
-const jwt = require('jsonwebtoken')
 const { Op } = require('sequelize')
 const router = express.Router()
-const config = require('./../config')
 const { Pedido } = require('./../models')
 const { autenticarLoja } = require('./../middlewares/autenticar')
 const { validar } = require('./../middlewares/validar')
-const { limiteLoginPainel } = require('./../middlewares/limites')
-const { login, paramsPedido, acaoPedido } = require('./../esquemas')
-const { loginConfere } = require('./../seguranca')
+const { paramsPedido, acaoPedido } = require('./../esquemas')
+const { registrar } = require('./../contas')
 const { ErroApi, tratar } = require('./../tratar')
 
 const ULTIMA_ETAPA = 3
@@ -20,19 +17,7 @@ const semChave = (pedido) => {
     return resto
 }
 
-// Login do painel (atendente): usuário e senha definidos no .env
-router.post('/painel/login', limiteLoginPainel, validar({ body: login }), (req, res) => {
-    const { usuario, senha } = req.validado.body
-
-    if (!loginConfere(config.painel, usuario, senha)) {
-        return res.status(401).json({ error: 'Usuário ou senha incorretos' })
-    }
-
-    const token = jwt.sign({ usuario, papel: 'atendente' }, config.jwtSecret, { algorithm: 'HS256', expiresIn: config.duracaoToken.atendente })
-    res.json({ token, usuario })
-})
-
-// Daqui para baixo, só com login.
+// Login do painel: em contaRoutes.js. Daqui para baixo, só com login.
 // Pedidos em aberto (de qualquer dia) + os das últimas 48 h, para a coluna "Finalizados".
 router.get('/painel/pedidos', autenticarLoja, tratar(async (req, res) => {
     const pedidos = await Pedido.findAll({
@@ -75,14 +60,18 @@ router.patch('/painel/pedidos/:id', autenticarLoja, validar({ params: paramsPedi
             return res.status(409).json({ error: 'Esse pedido já foi aceito' })
         }
         const alteracoes = acao === 'aceitar' ? { etapa: 1 } : { motivoRecusa: motivo || 'A loja não pôde aceitar o pedido.' }
-        return res.json(semChave(await mudarSeEstiverEm(pedido.id, 0, alteracoes, 'Esse pedido já foi atualizado por outra pessoa')))
+        const atualizado = await mudarSeEstiverEm(pedido.id, 0, alteracoes, 'Esse pedido já foi atualizado por outra pessoa')
+        await registrar(req, `pedido.${acao}`, `Pedido #${pedido.id}`, acao === 'recusar' ? { motivo: alteracoes.motivoRecusa } : null)
+        return res.json(semChave(atualizado))
     }
 
     // acao === 'avancar': saiu para entrega / pronto para retirar, e depois concluído
     if (pedido.etapa === 0) {
         return res.status(409).json({ error: 'Aceite o pedido primeiro' })
     }
-    res.json(semChave(await mudarSeEstiverEm(pedido.id, pedido.etapa, { etapa: pedido.etapa + 1 }, 'Esse pedido já foi atualizado por outra pessoa')))
+    const atualizado = await mudarSeEstiverEm(pedido.id, pedido.etapa, { etapa: pedido.etapa + 1 }, 'Esse pedido já foi atualizado por outra pessoa')
+    await registrar(req, 'pedido.avancar', `Pedido #${pedido.id}`, { etapa: [pedido.etapa, pedido.etapa + 1] })
+    res.json(semChave(atualizado))
 }))
 
 module.exports = router

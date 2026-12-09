@@ -34,6 +34,18 @@ export type Acao = 'aceitar' | 'recusar' | 'avancar'
 export type Acesso = 'painel' | 'dashboard'
 
 const CHAVE_TOKEN: Record<Acesso, string> = { painel: 'mg_painel_token', dashboard: 'mg_dashboard_token' }
+const CHAVE_CONTA: Record<Acesso, string> = { painel: 'mg_painel_conta', dashboard: 'mg_dashboard_conta' }
+
+// Quem está logado (só para mostrar o nome; quem decide o acesso é sempre o servidor)
+export type Conta = { id: number; nome: string; email: string; papel: 'gerente' | 'atendente' }
+
+export const lerConta = (acesso: Acesso = 'painel'): Conta | null => {
+  try {
+    return JSON.parse(localStorage.getItem(CHAVE_CONTA[acesso]) || 'null')
+  } catch {
+    return null
+  }
+}
 
 export const lerToken = (acesso: Acesso = 'painel') => {
   try {
@@ -46,6 +58,7 @@ export const lerToken = (acesso: Acesso = 'painel') => {
 export const sair = (acesso: Acesso = 'painel') => {
   try {
     localStorage.removeItem(CHAVE_TOKEN[acesso])
+    localStorage.removeItem(CHAVE_CONTA[acesso])
   } catch {
     /* nada a limpar */
   }
@@ -79,12 +92,35 @@ async function chamar<T>(caminho: string, opcoes: RequestInit = {}, acesso: Aces
 }
 
 export async function entrar(usuario: string, senha: string, acesso: Acesso = 'painel') {
-  const { token } = await chamar<{ token: string }>(`/${acesso}/login`, {
+  const { token, usuario: conta } = await chamar<{ token: string; usuario: Conta }>(`/${acesso}/login`, {
     method: 'POST',
     body: JSON.stringify({ usuario, senha }),
   })
   localStorage.setItem(CHAVE_TOKEN[acesso], token)
+  localStorage.setItem(CHAVE_CONTA[acesso], JSON.stringify(conta))
 }
+
+// Trocar a própria senha: os outros logins da pessoa caem, e esta tela recebe um login novo
+export async function trocarMinhaSenha(acesso: Acesso, atual: string, nova: string) {
+  const { token } = await chamar<{ token: string }>('/conta/senha', { method: 'POST', body: JSON.stringify({ atual, nova }) }, acesso)
+  localStorage.setItem(CHAVE_TOKEN[acesso], token)
+}
+
+// ---------- Equipe (só gerente, pelo dashboard) ----------
+export type Usuario = Conta & { ativo: boolean; ultimoAcesso: number | null; criadoEm: number }
+export type NovoUsuario = { nome: string; email: string; senha: string; papel: Conta['papel'] }
+export type AlteracaoUsuario = Partial<{ nome: string; papel: Conta['papel']; ativo: boolean; senha: string }>
+export type Registro = { id: number; quando: number; quem: string; acao: string; alvo: string; detalhes: Record<string, unknown> | null }
+
+export const listarUsuarios = () => chamar<Usuario[]>('/dashboard/usuarios', {}, 'dashboard')
+
+export const criarUsuario = (dados: NovoUsuario) =>
+  chamar<Usuario>('/dashboard/usuarios', { method: 'POST', body: JSON.stringify(dados) }, 'dashboard')
+
+export const alterarUsuario = (id: number, dados: AlteracaoUsuario) =>
+  chamar<Usuario>(`/dashboard/usuarios/${id}`, { method: 'PATCH', body: JSON.stringify(dados) }, 'dashboard')
+
+export const listarRegistros = (limite = 150) => chamar<Registro[]>(`/dashboard/registros?limite=${limite}`, {}, 'dashboard')
 
 export const listarPedidos = () => chamar<Pedido[]>('/painel/pedidos')
 

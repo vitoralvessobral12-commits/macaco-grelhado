@@ -14,6 +14,8 @@ const pedidoRoutes = require('./routes/pedidoRoutes')
 const painelRoutes = require('./routes/painelRoutes')
 const dashboardRoutes = require('./routes/dashboardRoutes')
 const cardapioRoutes = require('./routes/cardapioRoutes')
+const contaRoutes = require('./routes/contaRoutes')
+const equipeRoutes = require('./routes/equipeRoutes')
 
 const app = express()
 
@@ -56,10 +58,12 @@ if (!usarBlob) {
     }, express.static(PASTA_FOTOS, { fallthrough: false, dotfiles: 'deny' }))
 }
 
+app.use(contaRoutes)
 app.use(pedidoRoutes)
 app.use(painelRoutes)
 app.use(dashboardRoutes)
 app.use(cardapioRoutes)
+app.use(equipeRoutes)
 
 app.use((req, res) => {
     res.status(404).json({ error: 'Rota não encontrada' })

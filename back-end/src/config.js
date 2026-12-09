@@ -4,7 +4,7 @@
 const producao = process.env.NODE_ENV === 'production'
 
 const OBRIGATORIAS = [
-    'JWT_SECRET', 'PAINEL_USUARIO', 'PAINEL_SENHA', 'GERENTE_USUARIO', 'GERENTE_SENHA',
+    'JWT_SECRET',
     // Banco de dados (MySQL)
     'DB_HOST', 'DB_NAME', 'DB_USER'
 ]
@@ -31,8 +31,6 @@ module.exports = {
     producao,
     porta: Number(process.env.PORT) || 4002,
     jwtSecret: process.env.JWT_SECRET,
-    painel: { usuario: process.env.PAINEL_USUARIO.trim().toLowerCase(), senha: process.env.PAINEL_SENHA },
-    gerente: { usuario: process.env.GERENTE_USUARIO.trim().toLowerCase(), senha: process.env.GERENTE_SENHA },
     origens,
     banco: {
         host: process.env.DB_HOST,

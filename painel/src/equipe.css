@@ -1,0 +1,43 @@
+/* Tela da equipe (contas e histórico) e o modal "Minha senha". */
+
+.equipe-conteudo { padding: 18px 20px 60px; max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.equipe-grade { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 980px) { .equipe-grade { grid-template-columns: 1fr; } }
+.equipe-cartao { background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.equipe-cartao h2 { font-size: 1.1rem; font-weight: 800; }
+.aviso-seguranca { background: rgba(255, 194, 26, .1); border: 1px solid rgba(255, 194, 26, .5); border-radius: 12px; padding: 10px 14px; font-size: .9rem; }
+
+/* ---------- contas ---------- */
+.lista-contas { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.lista-contas li { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+.lista-contas li.inativa { opacity: .55; }
+.conta-info { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.conta-info b { font-size: .98rem; }
+.conta-info span { color: var(--muted); font-size: .84rem; overflow-wrap: anywhere; }
+.conta-info small { color: #7d6e57; font-size: .76rem; }
+.voce { font-size: .68rem; font-weight: 800; text-transform: uppercase; background: var(--yellow); color: #111; border-radius: 6px; padding: 1px 6px; margin-left: 4px; vertical-align: middle; }
+.conta-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.conta-acoes .campo { width: auto; padding: 7px 10px; font-size: .84rem; }
+.conta-acoes .btn-sm { padding: 7px 11px; font-size: .8rem; }
+
+.nova-conta { border-top: 1px solid var(--line); padding-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+.nova-conta h3 { font-size: .98rem; }
+.nova-conta-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+@media (max-width: 560px) { .nova-conta-campos { grid-template-columns: 1fr; } }
+.senha-gerada { display: flex; gap: 6px; }
+.senha-gerada .campo { flex: 1; min-width: 0; font-family: ui-monospace, Consolas, monospace; }
+.senha-mostrada { display: flex; flex-direction: column; gap: 6px; background: var(--card); border: 1px dashed var(--yellow); border-radius: 12px; padding: 14px; margin-top: 6px; }
+.senha-mostrada span { color: var(--muted); font-size: .85rem; }
+.senha-mostrada code { font-size: 1.5rem; font-weight: 800; color: var(--yellow); letter-spacing: .08em; overflow-wrap: anywhere; }
+
+/* ---------- histórico ---------- */
+.historico { list-style: none; display: flex; flex-direction: column; max-height: 640px; overflow-y: auto; }
+.historico li { display: flex; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+.historico li.alerta p { color: #ffb3a3; }
+.hist-icone { flex-shrink: 0; width: 26px; text-align: center; }
+.historico p { font-size: .88rem; line-height: 1.35; overflow-wrap: anywhere; }
+.historico time { color: #7d6e57; font-size: .75rem; }
+
+/* ---------- modal "Minha senha" ---------- */
+.modal-senha { display: flex; flex-direction: column; }
+.modal-senha label { font-weight: 600; font-size: .85rem; margin: 10px 0 6px; }

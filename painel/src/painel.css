@@ -28,6 +28,7 @@
 .conexao { font-size: .78rem; font-weight: 600; }
 .conexao.on { color: #5fd38a; }
 .conexao.off { color: #ff8a70; }
+.conta-logada { margin-left: 6px; font-size: .78rem; font-weight: 600; color: var(--muted); }
 .painel-botoes { display: flex; gap: 8px; }
 
 .aviso-erro { margin: 12px 20px 0; background: rgba(217, 58, 31, .12); border: 1px solid var(--red); color: #ffb3a3; border-radius: 12px; padding: 10px 14px; cursor: pointer; }

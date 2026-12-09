@@ -35,6 +35,14 @@ A prévia é **simples de propósito** (sem banco de dados e sem segurança pesa
 - **Planilha do Excel:** botão "📥 Baixar planilha" gera um `.xlsx` do período, com as abas Resumo (números e comparação, categorias, pagamentos, entrega × retirada, bairros), Por dia, Produtos, Pedidos e Horários.
 - **Vendas de demonstração:** `npm run demo:vendas` no back-end gera 60 dias de vendas marcadas como `demo`, e `npm run demo:limpar` apaga.
 
+### Contas da equipe e histórico
+- Cada pessoa tem a **própria conta** (e-mail e senha). O gerente cria, desativa, troca senha e papel em **Dashboard → 👥 Equipe**.
+- Senhas guardadas com **bcrypt**. Senhas fracas são recusadas (mínimo 8 caracteres, com letras e números, sem as mais comuns).
+- **Desativar, trocar a senha ou mudar o papel desconecta a pessoa na hora.**
+- **Histórico de alterações**: quem mudou cada preço, foto ou destaque, quem aceitou ou recusou cada pedido, quem criou contas e as tentativas de login com senha errada.
+- Atendente: pedidos e cardápio. Gerente: tudo, inclusive financeiro e equipe. A loja nunca fica sem gerente ativo.
+- "🔑 Minha senha" no painel e na tela da equipe.
+
 ### Cardápio editável pelo painel
 - Botão **"🍔 Cardápio"** no painel (atendente) e no dashboard (gerente): os dois podem editar.
 - Cadastrar, editar, pausar ("acabou hoje") e excluir itens, com **foto** (enviada do celular ou do computador, ou por link), nome, descrição, preço, categoria e etiqueta.

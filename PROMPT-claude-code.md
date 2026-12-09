@@ -51,8 +51,7 @@ D:\Users\projeto-macaco-grelhado\
 - **Sugestão de rua:** `cardapio/src/cardapio/components/BuscaEndereco.tsx`, usando o ViaCEP (Correios) e, como reserva, o OpenStreetMap, só em Sobral.
 - **Vendas de demonstração:** `npm run demo:vendas` e `npm run demo:limpar`, no back-end.
 - **Etapas do pedido:** 0 = enviado, 1 = aceito, 2 = saiu ou pronto, 3 = entregue ou retirado. Um pedido recusado tem `recusado: { motivo }`.
-- **Login do painel:** `back-end/.env` (`PAINEL_USUARIO=vitor.teste@gmail.com` e `PAINEL_SENHA`). Não mostre a senha no chat.
-- **Login do dashboard:** `back-end/.env` (`GERENTE_USUARIO=gerente.teste@gmail.com` e `GERENTE_SENHA`).
+- **Contas:** ficam no banco (tabela `usuarios`, bcrypt). O gerente cuida delas em Dashboard → Equipe. `GERENTE_*`/`PAINEL_*` no `.env` só criam as primeiras contas no `npm run db:criar`. Não mostre senhas no chat.
 - **Endereços entre os projetos:** `src/config.ts` de cada front (`VITE_URL_API`, `VITE_URL_CARDAPIO`, `VITE_URL_LANDING`). Em desenvolvimento, usam o mesmo host com a porta de cada um.
 - **Visual:**
   - fundo `#0f0d0a`, amarelo `#ffc21a`, laranja `#f26b1d`, creme `#fff4dc`;
