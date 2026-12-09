@@ -1,87 +1,85 @@
 const express = require('express')
 const router = express.Router()
 const { rateLimit } = require('express-rate-limit')
-const { lerCardapio, alterarCardapio, salvarFoto } = require('./../armazenamentoCardapio')
+const sequelize = require('./../database')
+const { ItemCardapio } = require('./../models')
 const { autenticarEquipe } = require('./../middlewares/autenticar')
 const { validar } = require('./../middlewares/validar')
 const { paramsItem, itemCardapio, MAX_DESTAQUES } = require('./../esquemas')
+const { tipoReal, salvarFoto } = require('./../fotos')
+const { ErroApi, tratar } = require('./../tratar')
+const { CATEGORIAS } = require('./../categorias')
 
 // Cardápio: o cliente lê; atendente e gerente editam pelo painel.
 
-class ErroCardapio extends Error {
-    constructor(status, mensagem) {
-        super(mensagem)
-        this.status = status
-    }
-}
-
 const PREFIXO = { burgers: 'b', combos: 'c', acompanhamentos: 'a', bebidas: 'd' }
 
-// Próximo código livre da categoria (b8, b9...), no mesmo formato dos pedidos
-function novoIdItem(itens, categoria) {
+const ORDEM = [['ordem', 'ASC'], ['createdAt', 'ASC']]
+
+// Campos do formulário (validados) → colunas da tabela
+const paraColunas = ({ desc, tag, foto, posicaoFoto, ...resto }) => ({
+    ...resto,
+    descricao: desc,
+    tag: tag || null,
+    foto: foto || null,
+    posicaoFoto: posicaoFoto || null
+})
+
+// Próximo código livre da categoria (b8, b9...)
+async function novoIdItem(categoria, transaction) {
     const prefixo = PREFIXO[categoria]
-    const usados = new Set(itens.map((i) => i.id))
+    const usados = new Set((await ItemCardapio.findAll({ attributes: ['id'], transaction })).map((i) => i.id))
     for (let n = 1; n < 100; n++) if (!usados.has(`${prefixo}${n}`)) return `${prefixo}${n}`
-    throw new ErroCardapio(409, 'Essa categoria já tem itens demais')
+    throw new ErroApi(409, 'Essa categoria já tem itens demais')
 }
 
-function conferirDestaques(itens) {
-    const total = itens.filter((i) => i.destaque && i.ativo).length
+async function conferirDestaques(transaction) {
+    const total = await ItemCardapio.count({ where: { destaque: true, ativo: true }, transaction })
     if (total > MAX_DESTAQUES) {
-        throw new ErroCardapio(409, `Já existem ${MAX_DESTAQUES} destaques. Tire a estrela de outro item antes.`)
-    }
-}
-
-// Responde os erros esperados (destaques, item sumido) e deixa os outros para o tratamento geral
-const tratar = (fn) => async (req, res, next) => {
-    try {
-        await fn(req, res)
-    } catch (error) {
-        if (error instanceof ErroCardapio) return res.status(error.status).json({ error: error.message })
-        next(error)
+        throw new ErroApi(409, `Já existem ${MAX_DESTAQUES} destaques. Tire a estrela de outro item antes.`)
     }
 }
 
 // ---------- público (site do cardápio e landing) ----------
 router.get('/cardapio', tratar(async (req, res) => {
-    const { categorias, itens } = await lerCardapio()
     // Pausados não aparecem para o cliente
-    res.set('Cache-Control', 'no-store').json({ categorias, itens: itens.filter((i) => i.ativo) })
+    const itens = await ItemCardapio.findAll({ where: { ativo: true }, order: ORDEM })
+    res.set('Cache-Control', 'no-store').json({ categorias: CATEGORIAS, itens: itens.map((i) => i.paraApi()) })
 }))
 
 // ---------- equipe (painel e dashboard) ----------
 router.get('/painel/cardapio', autenticarEquipe, tratar(async (req, res) => {
-    res.json(await lerCardapio())
+    const itens = await ItemCardapio.findAll({ order: ORDEM })
+    res.json({ categorias: CATEGORIAS, itens: itens.map((i) => i.paraApi()) })
 }))
 
+// Criar e editar rodam numa transação: se passar de 5 destaques, nada é gravado
 router.post('/painel/cardapio/itens', autenticarEquipe, validar({ body: itemCardapio }), tratar(async (req, res) => {
-    const item = await alterarCardapio((c) => {
-        const novo = { id: novoIdItem(c.itens, req.validado.body.categoria), ...req.validado.body }
-        c.itens.push(novo)
-        conferirDestaques(c.itens)
+    const item = await sequelize.transaction(async (transaction) => {
+        const dados = paraColunas(req.validado.body)
+        const ordem = (await ItemCardapio.max('ordem', { where: { categoria: dados.categoria }, transaction })) ?? 0
+        const novo = await ItemCardapio.create({ ...dados, id: await novoIdItem(dados.categoria, transaction), ordem: ordem + 1 }, { transaction })
+        await conferirDestaques(transaction)
         return novo
     })
-    res.status(201).json(item)
+    res.status(201).json(item.paraApi())
 }))
 
 router.put('/painel/cardapio/itens/:id', autenticarEquipe, validar({ params: paramsItem, body: itemCardapio }), tratar(async (req, res) => {
-    const item = await alterarCardapio((c) => {
-        const i = c.itens.findIndex((x) => x.id === req.validado.params.id)
-        if (i === -1) throw new ErroCardapio(404, 'Item não encontrado')
-        // A categoria faz parte do código (b1, c2...): mudar de categoria não troca o código
-        c.itens[i] = { id: c.itens[i].id, ...req.validado.body }
-        conferirDestaques(c.itens)
-        return c.itens[i]
+    const item = await sequelize.transaction(async (transaction) => {
+        const atual = await ItemCardapio.findByPk(req.validado.params.id, { transaction })
+        if (!atual) throw new ErroApi(404, 'Item não encontrado')
+        // Mudar de categoria não troca o código (b1, c2...)
+        await atual.update(paraColunas(req.validado.body), { transaction })
+        await conferirDestaques(transaction)
+        return atual
     })
-    res.json(item)
+    res.json(item.paraApi())
 }))
 
 router.delete('/painel/cardapio/itens/:id', autenticarEquipe, validar({ params: paramsItem }), tratar(async (req, res) => {
-    await alterarCardapio((c) => {
-        const antes = c.itens.length
-        c.itens = c.itens.filter((x) => x.id !== req.validado.params.id)
-        if (c.itens.length === antes) throw new ErroCardapio(404, 'Item não encontrado')
-    })
+    const apagados = await ItemCardapio.destroy({ where: { id: req.validado.params.id } })
+    if (!apagados) throw new ErroApi(404, 'Item não encontrado')
     res.status(204).end()
 }))
 
@@ -95,24 +93,14 @@ const limiteFotos = rateLimit({
     message: { error: 'Muitas fotos enviadas. Espere alguns minutos.' }
 })
 
-// Confere o tipo REAL pelos primeiros bytes do arquivo (não confia no nome nem no cabeçalho)
-function tipoReal(dados) {
-    if (dados.length < 12) return null
-    if (dados[0] === 0xff && dados[1] === 0xd8 && dados[2] === 0xff) return 'image/jpeg'
-    if (dados.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return 'image/png'
-    if (dados.toString('ascii', 0, 4) === 'RIFF' && dados.toString('ascii', 8, 12) === 'WEBP') return 'image/webp'
-    return null
-}
-
 router.post(
     '/painel/cardapio/foto',
     autenticarEquipe,
     limiteFotos,
     express.raw({ type: ['image/jpeg', 'image/png', 'image/webp'], limit: '3mb' }),
     tratar(async (req, res) => {
-        if (!Buffer.isBuffer(req.body) || !req.body.length) throw new ErroCardapio(400, 'Envie uma foto JPG, PNG ou WEBP')
         const tipo = tipoReal(req.body)
-        if (!tipo) throw new ErroCardapio(400, 'O arquivo não é uma foto JPG, PNG ou WEBP')
+        if (!tipo) throw new ErroApi(400, 'O arquivo não é uma foto JPG, PNG ou WEBP')
         const url = await salvarFoto(req.body, tipo, `${req.protocol}://${req.get('host')}`)
         res.status(201).json({ url })
     })

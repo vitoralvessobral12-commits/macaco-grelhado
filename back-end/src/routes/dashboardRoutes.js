@@ -1,13 +1,15 @@
 const express = require('express')
 const jwt = require('jsonwebtoken')
+const { Op } = require('sequelize')
 const router = express.Router()
 const config = require('./../config')
-const { listarPedidos } = require('./../armazenamento')
+const { Pedido } = require('./../models')
 const { autenticarGerente } = require('./../middlewares/autenticar')
 const { validar } = require('./../middlewares/validar')
 const { limiteLoginDashboard } = require('./../middlewares/limites')
 const { login, queryPeriodo } = require('./../esquemas')
 const { loginConfere } = require('./../seguranca')
+const { tratar } = require('./../tratar')
 
 // Login do dashboard: só o gerente (GERENTE_USUARIO e GERENTE_SENHA no .env)
 router.post('/dashboard/login', limiteLoginDashboard, validar({ body: login }), (req, res) => {
@@ -23,14 +25,19 @@ router.post('/dashboard/login', limiteLoginDashboard, validar({ body: login }), 
 
 // Pedidos de um período (?de=<ms>&ate=<ms>), para os números e gráficos do dashboard.
 // O período é calculado no navegador, no fuso de quem está vendo.
-router.get('/dashboard/pedidos', autenticarGerente, validar({ query: queryPeriodo }), (req, res) => {
+router.get('/dashboard/pedidos', autenticarGerente, validar({ query: queryPeriodo }), tratar(async (req, res) => {
     const { de, ate } = req.validado.query
+    const pedidos = await Pedido.findAll({
+        where: { createdAt: { [Op.gte]: new Date(de), [Op.lt]: new Date(ate) } },
+        order: [['createdAt', 'DESC']]
+    })
+    // Sem a chave secreta do cliente nem o telefone: o financeiro não precisa disso
     res.json(
-        listarPedidos()
-            .filter((p) => p.criadoEm >= de && p.criadoEm < ate)
-            // Sem a chave secreta do cliente nem o telefone: o financeiro não precisa disso
-            .map(({ chave, cliente, ...p }) => ({ ...p, cliente: { nome: cliente.nome } }))
+        pedidos.map((p) => {
+            const { chave, cliente, ...resto } = p.paraApi()
+            return { ...resto, cliente: { nome: cliente.nome } }
+        })
     )
-})
+}))
 
 module.exports = router

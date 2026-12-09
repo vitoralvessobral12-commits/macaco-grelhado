@@ -3,7 +3,11 @@
 
 const producao = process.env.NODE_ENV === 'production'
 
-const OBRIGATORIAS = ['JWT_SECRET', 'PAINEL_USUARIO', 'PAINEL_SENHA', 'GERENTE_USUARIO', 'GERENTE_SENHA']
+const OBRIGATORIAS = [
+    'JWT_SECRET', 'PAINEL_USUARIO', 'PAINEL_SENHA', 'GERENTE_USUARIO', 'GERENTE_SENHA',
+    // Banco de dados (MySQL)
+    'DB_HOST', 'DB_NAME', 'DB_USER'
+]
 // Em produção também é obrigatório dizer quais sites podem chamar a API
 if (producao) OBRIGATORIAS.push('CORS_ORIGINS')
 
@@ -30,6 +34,14 @@ module.exports = {
     painel: { usuario: process.env.PAINEL_USUARIO.trim().toLowerCase(), senha: process.env.PAINEL_SENHA },
     gerente: { usuario: process.env.GERENTE_USUARIO.trim().toLowerCase(), senha: process.env.GERENTE_SENHA },
     origens,
+    banco: {
+        host: process.env.DB_HOST,
+        porta: Number(process.env.DB_PORT) || 3306,
+        nome: process.env.DB_NAME,
+        usuario: process.env.DB_USER,
+        senha: process.env.DB_PASSWORD || '',
+        ssl: process.env.DB_SSL_CA || ''
+    },
     // Tempo de login: atendente cobre um turno; gerente só o tempo de olhar os números
     duracaoToken: { atendente: '8h', gerente: '2h' }
 }

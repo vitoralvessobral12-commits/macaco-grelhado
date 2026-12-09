@@ -4,7 +4,10 @@
 //   npm run demo:vendas    → apaga os de demonstração antigos e gera de novo
 //   npm run demo:limpar    → apaga só os de demonstração
 
-const { listarPedidos, salvarPedidos } = require('../src/armazenamento')
+require('dotenv').config({ path: require('path').resolve(__dirname, '../.env'), quiet: true })
+const sequelize = require('../src/database')
+const { Pedido } = require('../src/models')
+const { novaChave } = require('../src/seguranca')
 
 const DIAS = 60
 
@@ -42,73 +45,75 @@ function sortearPeso(lista, peso = (x) => x[1]) {
 }
 const centavos = (v) => Math.round(v * 100) / 100
 
-const reais = listarPedidos().filter((p) => !p.demo)
+async function gerar() {
+    const apagados = await Pedido.destroy({ where: { demo: true } })
 
-if (process.argv.includes('--limpar')) {
-    salvarPedidos(reais)
-    console.log('Pedidos de demonstração apagados. Ficaram', reais.length, 'pedidos de verdade.')
-    process.exit(0)
-}
-
-const usados = new Set(reais.map((p) => p.id))
-function novoId() {
-    let id
-    do id = String(1000 + Math.floor(Math.random() * 9000))
-    while (usados.has(id))
-    usados.add(id)
-    return id
-}
-
-const agora = Date.now()
-const demo = []
-for (let d = DIAS - 1; d >= 0; d--) {
-    const dia = new Date()
-    dia.setDate(dia.getDate() - d)
-    const fimDeSemana = [0, 5, 6].includes(dia.getDay()) // sex, sáb e dom vendem mais
-    const quantidade = Math.round((fimDeSemana ? 14 : 8) + Math.random() * 6)
-
-    for (let n = 0; n < quantidade; n++) {
-        const [hora] = sortearPeso(HORAS)
-        const quando = new Date(dia)
-        quando.setHours(hora, Math.floor(Math.random() * 60), Math.floor(Math.random() * 60), 0)
-        if (quando.getTime() > agora) continue
-
-        const itens = []
-        const qtdLinhas = 1 + Math.floor(Math.random() * 3)
-        for (let i = 0; i < qtdLinhas; i++) {
-            const item = sortearPeso(ITENS, (x) => x.peso)
-            const existente = itens.find((x) => x.itemId === item.itemId)
-            if (existente) existente.qtd++
-            else itens.push({ itemId: item.itemId, nome: item.nome, preco: item.preco, qtd: Math.random() < 0.2 ? 2 : 1, obs: '' })
-        }
-
-        const entrega = Math.random() < 0.7
-        const [bairro, frete] = entrega ? sortear(BAIRROS) : [undefined, 0]
-        const [pagamento] = sortearPeso(PAGAMENTOS)
-        const subtotal = centavos(itens.reduce((s, i) => s + i.preco * i.qtd, 0))
-        const total = centavos(subtotal + frete)
-        const recusado = Math.random() < 0.05
-
-        demo.push({
-            id: novoId(),
-            demo: true,
-            criadoEm: quando.getTime(),
-            atualizadoEm: quando.getTime() + 40 * 60000,
-            cliente: { nome: `${sortear(NOMES)} (demo)`, telefone: '(88) 90000-0000' },
-            tipo: entrega ? 'entrega' : 'retirada',
-            ...(entrega && { bairro, endereco: 'Endereço de demonstração', referencia: '' }),
-            pagamento,
-            ...(pagamento === 'dinheiro' && { trocoPara: Math.ceil(total / 10) * 10 }),
-            itens,
-            subtotal,
-            frete,
-            total,
-            etapa: recusado ? 0 : 3,
-            ...(recusado && { recusado: { motivo: 'Pedido de demonstração recusado' } }),
-        })
+    if (process.argv.includes('--limpar')) {
+        console.log(`${apagados} pedidos de demonstração apagados. Os pedidos de verdade não foram mexidos.`)
+        return
     }
+
+    const agora = Date.now()
+    const demo = []
+    for (let d = DIAS - 1; d >= 0; d--) {
+        const dia = new Date()
+        dia.setDate(dia.getDate() - d)
+        const fimDeSemana = [0, 5, 6].includes(dia.getDay()) // sex, sáb e dom vendem mais
+        const quantidade = Math.round((fimDeSemana ? 14 : 8) + Math.random() * 6)
+
+        for (let n = 0; n < quantidade; n++) {
+            const [hora] = sortearPeso(HORAS)
+            const quando = new Date(dia)
+            quando.setHours(hora, Math.floor(Math.random() * 60), Math.floor(Math.random() * 60), 0)
+            if (quando.getTime() > agora) continue
+
+            const itens = []
+            const qtdLinhas = 1 + Math.floor(Math.random() * 3)
+            for (let i = 0; i < qtdLinhas; i++) {
+                const item = sortearPeso(ITENS, (x) => x.peso)
+                const existente = itens.find((x) => x.itemId === item.itemId)
+                if (existente) existente.qtd++
+                else itens.push({ itemId: item.itemId, nome: item.nome, preco: item.preco, qtd: Math.random() < 0.2 ? 2 : 1, obs: '' })
+            }
+
+            const entrega = Math.random() < 0.7
+            const [bairro, frete] = entrega ? sortear(BAIRROS) : [null, 0]
+            const [pagamento] = sortearPeso(PAGAMENTOS)
+            const subtotal = centavos(itens.reduce((s, i) => s + i.preco * i.qtd, 0))
+            const total = centavos(subtotal + frete)
+            const recusado = Math.random() < 0.05
+
+            demo.push({
+                demo: true,
+                chave: novaChave(),
+                createdAt: quando,
+                updatedAt: new Date(quando.getTime() + 40 * 60000),
+                clienteNome: `${sortear(NOMES)} (demo)`,
+                clienteTelefone: '(88) 90000-0000',
+                tipo: entrega ? 'entrega' : 'retirada',
+                bairro,
+                endereco: entrega ? 'Endereço de demonstração' : null,
+                pagamento,
+                trocoPara: pagamento === 'dinheiro' ? Math.ceil(total / 10) * 10 : null,
+                itens,
+                subtotal,
+                frete,
+                total,
+                etapa: recusado ? 0 : 3,
+                motivoRecusa: recusado ? 'Pedido de demonstração recusado' : null
+            })
+        }
+    }
+
+    // Em ordem de data, para os números dos pedidos seguirem o tempo
+    demo.sort((a, b) => a.createdAt - b.createdAt)
+    await Pedido.bulkCreate(demo, { silent: true })
+    console.log(`Gerados ${demo.length} pedidos de demonstração (${DIAS} dias). Os pedidos de verdade não foram mexidos.`)
 }
 
-// Mesma ordem do arquivo: mais novo primeiro
-salvarPedidos([...reais, ...demo].sort((a, b) => b.criadoEm - a.criadoEm))
-console.log(`Gerados ${demo.length} pedidos de demonstração (${DIAS} dias). Pedidos de verdade mantidos: ${reais.length}.`)
+gerar()
+    .catch((error) => {
+        console.error('Erro ao gerar as vendas de demonstração:', error.message)
+        process.exitCode = 1
+    })
+    .finally(() => sequelize.close())

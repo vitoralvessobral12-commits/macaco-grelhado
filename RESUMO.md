@@ -24,7 +24,7 @@ A prévia é **simples de propósito** (sem banco de dados e sem segurança pesa
 | `landing-page/` | 5180 | Apresentação com **fotos reais**: destaque principal, os mais pedidos, "fome de gorila" (burgers com nome de macaco), por que o Macaco, história, galeria "direto da grelha", **Avaliar no Google**, mapa e WhatsApp |
 | `cardapio/` | 5181 | Cardápio com **fotos e nomes reais**, carrossel de favoritos, página do item com "peça junto" (Coca, Delrio, batata), carrinho, finalização (entrega ou retirada, bairro e frete, **sugestão de rua enquanto digita**, Pix, crédito, débito ou dinheiro com troco) e **acompanhamento ao vivo** |
 | `painel/` | 5182 | **Login por e-mail e senha.** Pedidos chegam em até 2 s, com som (o botão liga e desliga). Aceitar, recusar com motivo, saiu para entrega ou pronto, e entregue ou retirado. **Dashboard do gerente** em `/dashboard`, com login próprio |
-| `back-end/` | 4002 | Servidor Express mínimo. Pedidos em `data/pedidos.json`, dois logins fixos no `.env` (atendente e gerente) e token JWT de 12 h |
+| `back-end/` | 4002 | Express + **MySQL (Sequelize)**: pedidos e cardápio no banco, fotos no Vercel Blob. Dois logins fixos no `.env` (atendente e gerente) e token JWT. `npm run db:criar` cria as tabelas |
 
 ### Dashboard do gerente
 - Botão **"📊 Ver dashboard"** no painel, que pede o **login do gerente** (`gerente.teste@gmail.com`, senha de teste no `.env`).

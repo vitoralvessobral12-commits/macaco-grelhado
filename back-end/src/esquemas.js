@@ -7,7 +7,7 @@ const texto = (max, msg) => z.string({ error: msg }).trim().max(max, msg)
 
 // ---------- parâmetros e query ----------
 const paramsPedido = z.object({
-    id: z.string().regex(/^\d{4}$/, 'Pedido não encontrado')
+    id: z.string().regex(/^\d{1,9}$/, 'Pedido não encontrado').transform(Number)
 })
 
 // Chave secreta do pedido: só quem fez o pedido tem (vai no link de acompanhamento)

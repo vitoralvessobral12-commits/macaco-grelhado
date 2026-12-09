@@ -22,7 +22,8 @@ flowchart LR
         PA["🖥️ painel<br/>:5182"]
     end
 
-    API[("⚙️ back-end<br/>:4002<br/>data/pedidos.json")]
+    API["⚙️ back-end<br/>:4002"]
+    API --- DB[("🐬 MySQL<br/>Aiven / local")]
 
     LP -- "Pedir agora / item" --> CA
     CA -- "logo" --> LP
@@ -83,7 +84,7 @@ mindmap
         Pagamentos, entrega × retirada, bairros
         Filtro: hoje, 3, 7, 15, 30 dias ou datas
     ⚙️ back-end
-      Pedidos em data/pedidos.json
+      Pedidos e cardápio no MySQL (Sequelize)
       Login fixo do .env + JWT 12h
       Dois papéis: atendente e gerente
       Rotas públicas do cliente
@@ -256,12 +257,16 @@ src/routes/pedidoRoutes.js      ← rotas públicas (cliente)
 src/routes/painelRoutes.js      ← login + rotas da loja (atendente)
 src/routes/dashboardRoutes.js   ← login do gerente + pedidos por período
 src/routes/cardapioRoutes.js    ← cardápio público + edição pela equipe + envio de foto
-src/armazenamentoCardapio.js    ← guarda o cardápio e as fotos no Vercel Blob (ou em data/ no computador)
 src/cardapioInicial.json        ← cardápio de partida (gerado do cardapio.ts)
 src/middlewares/autenticar.js   ← confere o token JWT e o papel (atendente ou gerente)
 scripts/demo-vendas.js          ← gera ou apaga vendas de demonstração
-src/armazenamento.js            ← lê e grava data/pedidos.json
-data/pedidos.json               ← os pedidos (criado sozinho; fora do git)
+src/app.js                      ← monta o Express (separado do app.js da raiz, para os testes)
+src/database.js                 ← conexão Sequelize com o MySQL (SSL com o certificado da Aiven)
+src/models/pedido.js            ← tabela "pedidos" (número sequencial + chave secreta)
+src/models/itemCardapio.js      ← tabela "itens_cardapio"
+src/fotos.js                    ← fotos enviadas: Vercel Blob (ou data/fotos no computador)
+src/tratar.js                   ← erros de regra de negócio (ErroApi) das rotas assíncronas
+scripts/criarTabelas.js         ← npm run db:criar: cria as tabelas e o cardápio inicial
 .env / .env.example             ← logins do painel e do gerente, JWT_SECRET, PORT
 ```
 

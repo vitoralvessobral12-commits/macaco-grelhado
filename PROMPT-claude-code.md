@@ -36,7 +36,7 @@ D:\Users\projeto-macaco-grelhado\
 ├── landing-page/  React+Vite+TS · :5180 · apresentação da loja (fotos reais)
 ├── cardapio/      React+Vite+TS · :5181 · cardápio → item → carrinho → finalizar → /pedido/:id
 ├── painel/        React+Vite+TS · :5182 · login (e-mail+senha) + pedidos da loja
-├── back-end/      Node+Express  · :4002 · pedidos em data/pedidos.json + login JWT
+├── back-end/      Node+Express  · :4002 · MySQL (Sequelize) + login JWT · npm run db:criar
 ├── imagens/       fotos originais do Instagram (imagens/site/ = renomeadas e recortadas)
 ├── macaco-demo/   HTML antigo, só referência
 ├── README.md · RESUMO.md · PROMPT-claude-code.md
