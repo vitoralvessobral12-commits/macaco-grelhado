@@ -38,4 +38,13 @@ const limitePedidos = rateLimit({
     message: resposta('Muitos pedidos seguidos. Se precisar, chame a loja no WhatsApp.')
 })
 
-module.exports = { limiteGeral, limiteLoginPainel, limiteLoginDashboard, limitePedidos }
+// Exclusão de dados (LGPD): poucas por IP, para ninguém ficar testando chaves
+const limiteExclusao = rateLimit({
+    windowMs: QUINZE_MIN,
+    limit: 10,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: resposta('Muitas tentativas. Espere alguns minutos ou chame a loja no WhatsApp.')
+})
+
+module.exports = { limiteGeral, limiteLoginPainel, limiteLoginDashboard, limitePedidos, limiteExclusao }

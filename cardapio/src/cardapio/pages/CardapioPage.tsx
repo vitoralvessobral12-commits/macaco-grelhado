@@ -148,6 +148,9 @@ export default function CardapioPage() {
             })}
           </section>
         ))}
+        <p className="rodape-cardapio">
+          <Link to="/privacidade">Política de privacidade</Link>
+        </p>
       </main>
 
       {aviso && (

@@ -9,6 +9,8 @@ const sequelize = require('./database')
 require('./models')
 const { limiteGeral } = require('./middlewares/limites')
 const { usarBlob, PASTA_FOTOS } = require('./fotos')
+const { limparDadosAntigos } = require('./privacidade')
+const { iguais } = require('./seguranca')
 
 const pedidoRoutes = require('./routes/pedidoRoutes')
 const painelRoutes = require('./routes/painelRoutes')
@@ -19,7 +21,7 @@ const equipeRoutes = require('./routes/equipeRoutes')
 
 const app = express()
 
-// Atrás do proxy do Render: usa o IP real do visitante (necessário para o limite por IP)
+// Atrás do proxy do Vercel: usa o IP real do visitante (necessário para o limite por IP)
 app.set('trust proxy', 1)
 app.disable('x-powered-by')
 
@@ -45,6 +47,21 @@ app.get('/health', async (req, res) => {
         res.json({ status: 'ok' })
     } catch {
         res.status(503).json({ status: 'sem banco' })
+    }
+})
+
+// LGPD no Vercel: o Cron do Vercel chama esta rota 1 vez por dia (vercel.json).
+// Só com o segredo CRON_SECRET, que o próprio Vercel manda no cabeçalho Authorization.
+app.get('/cron/lgpd', async (req, res) => {
+    const segredo = process.env.CRON_SECRET
+    if (!segredo || !iguais(req.get('authorization') || '', `Bearer ${segredo}`)) {
+        return res.status(401).json({ error: 'Não autorizado' })
+    }
+    try {
+        res.json(await limparDadosAntigos())
+    } catch (error) {
+        console.error('LGPD: falha na limpeza:', error.message)
+        res.status(500).json({ error: 'Falha na limpeza' })
     }
 })
 

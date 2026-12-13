@@ -28,6 +28,7 @@ export type Pedido = NovoPedido & {
   total: number
   etapa: number
   recusado?: { motivo: string }
+  dadosApagados?: boolean // LGPD: nome, telefone e endereço já foram apagados
 }
 
 export type Etapa = { titulo: string; descricao: string; icone: string }
@@ -76,4 +77,25 @@ export const NOME_PAGAMENTO: Record<Pagamento, string> = {
   credito: 'Crédito na entrega',
   debito: 'Débito na entrega',
   dinheiro: 'Dinheiro',
+}
+
+// LGPD: o cliente apaga nome, telefone e endereço dos pedidos dele (só depois de entregue)
+export const apagarMeusDados = (id: string, chave: string) =>
+  chamarApi<{ apagados: number }>(`/pedidos/${encodeURIComponent(id)}?chave=${encodeURIComponent(chave)}`, { method: 'DELETE' })
+
+// Dados que ficam guardados só neste aparelho (para não digitar de novo no próximo pedido)
+export const CHAVE_CLIENTE = 'mg_cliente'
+export function esquecerDadosDoAparelho() {
+  try {
+    localStorage.removeItem(CHAVE_CLIENTE)
+  } catch {
+    /* sem armazenamento */
+  }
+}
+export function temDadosNoAparelho() {
+  try {
+    return !!localStorage.getItem(CHAVE_CLIENTE)
+  } catch {
+    return false
+  }
 }

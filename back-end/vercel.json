@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run db:criar",
+  "regions": ["iad1"],
+  "crons": [
+    { "path": "/cron/lgpd", "schedule": "0 9 * * *" }
+  ]
+}

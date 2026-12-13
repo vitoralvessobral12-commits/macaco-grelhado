@@ -55,7 +55,11 @@ export function PedidoCard({ pedido: p, agora, ocupado, onAcao, onRecusar }: Pro
 
       <div className="pedido-cliente">
         <b>{p.cliente.nome}</b>
-        <a href={whats} target="_blank" rel="noopener">{p.cliente.telefone}</a>
+        {p.cliente.telefone ? (
+          <a href={whats} target="_blank" rel="noopener">{p.cliente.telefone}</a>
+        ) : (
+          <small>🔒 o cliente apagou os dados</small>
+        )}
       </div>
 
       <div className={`pedido-tipo ${p.tipo}`}>

@@ -4,7 +4,7 @@ import { brl } from '../../data/cardapio'
 import { TEMPO_ENTREGA, TEMPO_RETIRADA } from '../../data/entrega'
 import { LOJA, whatsappComTexto } from '../../data/loja'
 import { Topo } from '../components/Topo'
-import { NOME_PAGAMENTO, ULTIMA_ETAPA, buscarPedido, etapasDo } from '../pedidos'
+import { NOME_PAGAMENTO, ULTIMA_ETAPA, apagarMeusDados, buscarPedido, esquecerDadosDoAparelho, etapasDo } from '../pedidos'
 import type { Pedido } from '../pedidos'
 
 const INTERVALO_MS = 3000
@@ -17,6 +17,8 @@ export default function PedidoPage() {
   const [pedido, setPedido] = useState<Pedido | null>(null)
   const [naoEncontrado, setNaoEncontrado] = useState(false)
   const [semConexao, setSemConexao] = useState(false)
+  const [apagando, setApagando] = useState(false)
+  const [erroApagar, setErroApagar] = useState<string | null>(null)
 
   const finalizado = !!pedido && (pedido.etapa >= ULTIMA_ETAPA || !!pedido.recusado)
 
@@ -66,10 +68,31 @@ export default function PedidoPage() {
     )
   }
 
+  // LGPD: apaga nome, telefone e endereço deste e dos outros pedidos já entregues do mesmo telefone
+  const apagarDados = async () => {
+    const ok = window.confirm(
+      'Apagar seu nome, telefone e endereço deste pedido e dos seus outros pedidos já entregues?\n\nOs itens e valores continuam registrados, sem o seu nome. Não dá para desfazer.',
+    )
+    if (!ok) return
+    setApagando(true)
+    setErroApagar(null)
+    try {
+      await apagarMeusDados(id, chave)
+      esquecerDadosDoAparelho()
+      setPedido(await buscarPedido(id, chave))
+    } catch (e) {
+      setErroApagar((e as Error).message)
+    } finally {
+      setApagando(false)
+    }
+  }
+
   const etapas = etapasDo(pedido.tipo)
   const etapa = etapas[pedido.etapa]
   const hora = new Date(pedido.criadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
-  const msgWhats = `Olá! Sobre o meu pedido #${pedido.id} (${pedido.cliente.nome}).`
+  const msgWhats = pedido.dadosApagados
+    ? `Olá! Sobre o meu pedido #${pedido.id}.`
+    : `Olá! Sobre o meu pedido #${pedido.id} (${pedido.cliente.nome}).`
 
   return (
     <>
@@ -139,7 +162,7 @@ export default function PedidoPage() {
           <h3>{pedido.tipo === 'entrega' ? 'Entrega' : 'Retirada'}</h3>
           {pedido.tipo === 'entrega' ? (
             <p>
-              {pedido.endereco} · {pedido.bairro}
+              {pedido.dadosApagados ? 'Endereço apagado' : pedido.endereco} · {pedido.bairro}
               {pedido.referencia && <><br /><small>Ref.: {pedido.referencia}</small></>}
             </p>
           ) : (
@@ -159,6 +182,21 @@ export default function PedidoPage() {
           <Link to="/cardapio" className="btn btn-primary largo">Fazer outro pedido</Link>
         </div>
         {!finalizado && <p className="nota-demo">Esta tela se atualiza sozinha quando a loja muda o status.</p>}
+
+        {pedido.dadosApagados ? (
+          <p className="dados-apagados" role="status">🔒 Seus dados pessoais foram apagados deste pedido.</p>
+        ) : (
+          finalizado && (
+            <div className="meus-dados">
+              <p>Não quer que a loja guarde seu nome, telefone e endereço?</p>
+              <button type="button" className="btn-apagar" onClick={apagarDados} disabled={apagando}>
+                {apagando ? 'Apagando…' : '🗑️ Apagar meus dados'}
+              </button>
+              {erroApagar && <p className="erro-envio" role="alert">⚠️ {erroApagar}</p>}
+            </div>
+          )
+        )}
+        <p className="rodape-cardapio"><Link to="/privacidade">Política de privacidade</Link></p>
       </main>
     </>
   )

@@ -255,8 +255,8 @@ export default function LandingPage() {
           <nav>
             <a href={linkCardapio()}>Cardápio</a>
             <a href={LOJA.avaliacaoUrl} target="_blank" rel="noopener">Avaliar no Google</a>
+            <a href={linkCardapio('/privacidade')}>Privacidade</a>
           </nav>
-          
         </div>
       </footer>
 

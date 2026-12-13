@@ -58,6 +58,7 @@ function descrever(r: Registro) {
     case 'pedido.avancar': return { icone: '➡️', texto: `${r.alvo}: ${ETAPAS[(d.etapa as number[])?.[1] ?? 0] ?? 'avançou'}` }
     case 'usuario.criar': return { icone: '👤', texto: `criou a conta de ${valor(d.nome)} (${r.alvo}) como ${valor(d.papel)}` }
     case 'usuario.alterar': return { icone: '👤', texto: `alterou a conta ${r.alvo}${mudancas.length ? ' — ' + mudancas.join(' · ') : ''}${d.senha ? ' · senha trocada' : ''}`, alerta: d.ativo !== undefined }
+    case 'lgpd.exclusao': return { icone: '🔒', texto: `pediu para apagar os dados pessoais (${r.alvo}${typeof d.pedidos === 'number' ? `, ${d.pedidos} pedido(s)` : ''})` }
     default: return { icone: '•', texto: `${r.acao} ${r.alvo}` }
   }
 }
@@ -68,6 +69,7 @@ const FILTROS = [
   { id: 'pedidos', nome: '🧾 Pedidos', prefixo: 'pedido.' },
   { id: 'equipe', nome: '👥 Equipe', prefixo: 'usuario.' },
   { id: 'acessos', nome: '🔓 Acessos', prefixo: 'login' },
+  { id: 'privacidade', nome: '🔒 Privacidade', prefixo: 'lgpd.' },
 ] as const
 
 export default function EquipePage() {

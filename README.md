@@ -301,12 +301,22 @@ src/routes/equipeRoutes.js      ← contas da equipe e histórico (só gerente)
 |---|---|
 | **Rate limiting** | Geral: 1000 requisições/15 min por IP (o painel consulta a cada 2 s). Login: 10 tentativas erradas/15 min, um contador para o painel e outro para o dashboard. Novos pedidos: 15/15 min por IP |
 | **Helmet** | Cabeçalhos de segurança na API e sem `X-Powered-By`. Os 3 sites têm cabeçalhos equivalentes no `vercel.json` |
-| **CORS restrito** | Só os endereços de `CORS_ORIGINS` podem chamar a API, com os métodos GET, POST e PATCH. Em produção é obrigatório |
+| **CORS restrito** | Só os endereços de `CORS_ORIGINS` podem chamar a API, com os métodos GET, POST, PUT, PATCH e DELETE. Em produção é obrigatório |
 | **Validação (Zod)** | Body, params e query de todas as rotas, com tamanho máximo nos textos, preço e quantidade com limite, e pagamento só com os valores conhecidos |
 | **Pedido de outra pessoa** | Cada pedido tem uma `chave` secreta de 32 caracteres, que vai só no link de quem pediu. Trocar o número na URL não mostra o pedido dos outros |
 | **Login** | E-mail e senha comparados em tempo constante. O token do atendente vale 8 h e o do gerente 2 h. O gerente não acessa o painel e o atendente não acessa o dashboard |
 | **Erros** | O cliente recebe só "Erro interno"/"Requisição inválida"; o detalhe fica no log do servidor |
 | **Corpo** | Até 10 kb por requisição |
+
+### 🔒 Privacidade (LGPD)
+
+| O quê | Como funciona |
+|---|---|
+| **Política de privacidade** | Página `/privacidade` no cardápio, com link no rodapé da landing, no cardápio, no checkout e na tela do pedido |
+| **Aviso no checkout** | Antes de "Fazer pedido": para que os dados servem e que são apagados em 90 dias. Caixa "Lembrar meus dados neste aparelho" (desmarcada = nada fica salvo no navegador) |
+| **Apagar sozinho** | A cada 6 h (e ao ligar o servidor), pedidos com mais de `RETENCAO_DIAS` (padrão 90) perdem nome, telefone, endereço, referência e observações. Itens e valores ficam, para o dashboard. O histórico da equipe é apagado depois de 1 ano. Na hora: `npm run lgpd:limpar` |
+| **Cliente pede exclusão** | Botão "Apagar meus dados" na tela do pedido já entregue (`DELETE /pedidos/:id?chave=`). Apaga os dados de todos os pedidos finalizados do mesmo telefone e fica no histórico (filtro 🔒 Privacidade), sem guardar o dado apagado |
+| **Quem vê** | O dashboard do gerente não recebe telefone nem endereço |
 
 **Pagamento** (campo `pagamento` do pedido): `pix`, `credito`, `debito` ou `dinheiro`. Pedidos antigos podem ter `cartao`, que continua aparecendo como "Cartão na entrega".
 

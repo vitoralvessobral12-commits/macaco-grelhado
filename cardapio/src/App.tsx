@@ -6,6 +6,7 @@ import ItemPage from './cardapio/pages/ItemPage'
 import CarrinhoPage from './cardapio/pages/CarrinhoPage'
 import FinalizarPage from './cardapio/pages/FinalizarPage'
 import PedidoPage from './cardapio/pages/PedidoPage'
+import PrivacidadePage from './cardapio/pages/PrivacidadePage'
 import NaoEncontrada from './components/NaoEncontrada'
 
 // Volta ao topo ao trocar de página (exceto quando o link aponta para uma âncora).
@@ -31,6 +32,7 @@ export default function App() {
           <Route path="/cardapio/carrinho" element={<CarrinhoPage />} />
           <Route path="/cardapio/finalizar" element={<FinalizarPage />} />
           <Route path="/pedido/:id" element={<PedidoPage />} />
+          <Route path="/privacidade" element={<PrivacidadePage />} />
         </Route>
 
         <Route path="*" element={<NaoEncontrada />} />

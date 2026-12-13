@@ -41,5 +41,8 @@ module.exports = {
         ssl: process.env.DB_SSL_CA || ''
     },
     // Tempo de login: atendente cobre um turno; gerente só o tempo de olhar os números
-    duracaoToken: { atendente: '8h', gerente: '2h' }
+    duracaoToken: { atendente: '8h', gerente: '2h' },
+
+    // LGPD: depois de quantos dias o nome, o telefone e o endereço dos clientes são apagados
+    retencaoDias: Math.max(1, Number(process.env.RETENCAO_DIAS) || 90)
 }

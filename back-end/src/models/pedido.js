@@ -93,7 +93,8 @@ Pedido.prototype.paraApi = function () {
         total: p.total,
         etapa: p.etapa,
         ...(p.motivoRecusa && { recusado: { motivo: p.motivoRecusa } }),
-        ...(p.demo && { demo: true })
+        ...(p.demo && { demo: true }),
+        ...(p.clienteTelefone === '' && { dadosApagados: true })
     }
 }
 

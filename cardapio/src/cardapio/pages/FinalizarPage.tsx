@@ -8,7 +8,7 @@ import { BuscaEndereco } from '../components/BuscaEndereco'
 import { Topo } from '../components/Topo'
 import { useCardapio } from '../context/CardapioContext'
 import { useCarrinho } from '../context/CarrinhoContext'
-import { NOME_PAGAMENTO, enviarPedido, linkDoPedido } from '../pedidos'
+import { CHAVE_CLIENTE, NOME_PAGAMENTO, enviarPedido, esquecerDadosDoAparelho, linkDoPedido } from '../pedidos'
 import type { NovoPedido, Pagamento, TipoPedido } from '../pedidos'
 
 type Dados = {
@@ -28,8 +28,7 @@ const DADOS_VAZIOS: Dados = {
   pagamento: 'pix', semTroco: false, trocoPara: '',
 }
 
-// Lembra nome, telefone e endereço para o próximo pedido (só neste aparelho).
-const CHAVE_CLIENTE = 'mg_cliente'
+// Lembra nome, telefone e endereço para o próximo pedido (só neste aparelho, se o cliente deixar).
 function carregarDados(): Dados {
   try {
     const salvo = { ...DADOS_VAZIOS, ...JSON.parse(localStorage.getItem(CHAVE_CLIENTE) || '{}'), semTroco: false, trocoPara: '' }
@@ -64,6 +63,7 @@ export default function FinalizarPage() {
   const [erros, setErros] = useState<Partial<Record<keyof Dados, string>>>({})
   const [enviando, setEnviando] = useState(false)
   const [erroEnvio, setErroEnvio] = useState<string | null>(null)
+  const [lembrar, setLembrar] = useState(true)
 
   useEffect(() => {
     if (!quantidade && !enviando) navigate('/cardapio/carrinho', { replace: true })
@@ -111,11 +111,15 @@ export default function FinalizarPage() {
     setErroEnvio(null)
     try {
       const pedido = await enviarPedido(novo)
-      try {
-        const { nome, telefone, tipo, bairro, endereco, referencia, pagamento } = d
-        localStorage.setItem(CHAVE_CLIENTE, JSON.stringify({ nome, telefone, tipo, bairro, endereco, referencia, pagamento }))
-      } catch {
-        /* sem armazenamento */
+      if (lembrar) {
+        try {
+          const { nome, telefone, tipo, bairro, endereco, referencia, pagamento } = d
+          localStorage.setItem(CHAVE_CLIENTE, JSON.stringify({ nome, telefone, tipo, bairro, endereco, referencia, pagamento }))
+        } catch {
+          /* sem armazenamento */
+        }
+      } else {
+        esquecerDadosDoAparelho()
       }
       limpar()
       navigate(linkDoPedido(pedido), { replace: true })
@@ -228,6 +232,15 @@ export default function FinalizarPage() {
         </div>
 
         <Link to="/cardapio/carrinho" className="link-editar">Editar itens do carrinho</Link>
+
+        <label className="checagem">
+          <input type="checkbox" checked={lembrar} onChange={(e) => setLembrar(e.target.checked)} />
+          Lembrar meus dados neste aparelho para o próximo pedido
+        </label>
+        <p className="aviso-lgpd">
+          🔒 Usamos seu nome, telefone e endereço só para preparar e entregar este pedido. Eles são apagados
+          automaticamente depois de 90 dias. <Link to="/privacidade">Política de privacidade</Link>
+        </p>
 
         {erroEnvio && <p className="erro-envio" role="alert">⚠️ {erroEnvio}</p>}
 
