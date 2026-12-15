@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { LOJA, whatsappComTexto } from '../../data/loja'
 import { Topo } from '../components/Topo'
 import { esquecerDadosDoAparelho, temDadosNoAparelho } from '../pedidos'
+import { usePagina } from '../../ui'
 
 // Quantos dias os dados pessoais ficam guardados (o mesmo valor do servidor: RETENCAO_DIAS)
 const RETENCAO_DIAS = 90
@@ -9,6 +10,7 @@ const ATUALIZADA_EM = 'dezembro de 2026'
 
 // /privacidade: política de privacidade (LGPD, Lei 13.709/2018), em linguagem simples.
 export default function PrivacidadePage() {
+  usePagina('Política de privacidade · Macaco Grelhado', 'Como o Macaco Grelhado usa e protege seus dados pessoais (LGPD).')
   const [temDados, setTemDados] = useState(temDadosNoAparelho)
 
   const apagarDoAparelho = () => {

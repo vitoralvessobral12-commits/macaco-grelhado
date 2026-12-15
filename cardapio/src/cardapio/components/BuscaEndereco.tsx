@@ -20,12 +20,15 @@ type Props = {
   value: string
   onChange: (valor: string) => void
   onEscolher: (sugestao: Sugestao) => void
+  // Fim de cada busca: true se achou alguma rua, false se não achou nenhuma
+  onResultado?: (achou: boolean) => void
 }
 
 // Separa "Rua X, 120" em rua e número, para buscar só pela rua.
 function separarNumero(texto: string) {
   const m = texto.match(/^(.*?)[,\s]+(\d+[a-zA-Z]?)\s*$/)
-  return m ? { rua: m[1].trim(), numero: m[2] } : { rua: texto.trim(), numero: '' }
+  const limpar = (r: string) => r.replace(/[,\s]+$/, '').trim() // "Rua X, " → "Rua X"
+  return m ? { rua: limpar(m[1]), numero: m[2] } : { rua: limpar(texto), numero: '' }
 }
 
 const normalizar = (v: string) => v.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -83,8 +86,13 @@ async function buscarRuas(rua: string, sinal: AbortSignal): Promise<Sugestao[]> 
   return organizar(await buscarOpenStreetMap(rua, sinal), rua)
 }
 
-export function BuscaEndereco({ id, className, value, onChange, onEscolher }: Props) {
+export function BuscaEndereco({ id, className, value, onChange, onEscolher, onResultado }: Props) {
   const [sugestoes, setSugestoes] = useState<Sugestao[]>([])
+  const [nada, setNada] = useState(false) // a última busca não achou nenhuma rua
+  const avisar = useRef(onResultado)
+  useEffect(() => {
+    avisar.current = onResultado
+  })
   const [aberta, setAberta] = useState(false)
   const [buscando, setBuscando] = useState(false)
   const campo = useRef<HTMLInputElement>(null)
@@ -92,18 +100,29 @@ export function BuscaEndereco({ id, className, value, onChange, onEscolher }: Pr
 
   useEffect(() => {
     const { rua } = separarNumero(value)
-    if (rua.length < MIN_LETRAS || value === escolhido.current) {
+    // Mesma rua já escolhida (a pessoa só está digitando o número): não busca de novo
+    const mesmaRua = escolhido.current !== null && rua === separarNumero(escolhido.current).rua
+    if (rua.length < MIN_LETRAS || mesmaRua) {
       setSugestoes([])
       setBuscando(false)
+      setNada(false)
       return
     }
     const controle = new AbortController()
     setBuscando(true)
     const t = setTimeout(async () => {
       try {
-        setSugestoes(await buscarRuas(rua, controle.signal))
+        const achadas = await buscarRuas(rua, controle.signal)
+        setSugestoes(achadas)
+        setNada(achadas.length === 0)
+        avisar.current?.(achadas.length > 0)
       } catch {
-        if (!controle.signal.aborted) setSugestoes([])
+        // Serviço de busca fora do ar: conta como "não achou", para o cliente poder seguir escolhendo o bairro
+        if (!controle.signal.aborted) {
+          setSugestoes([])
+          setNada(true)
+          avisar.current?.(false)
+        }
       } finally {
         if (!controle.signal.aborted) setBuscando(false)
       }
@@ -125,7 +144,7 @@ export function BuscaEndereco({ id, className, value, onChange, onEscolher }: Pr
     campo.current?.focus() // cursor pronto para digitar o número
   }
 
-  const mostrar = aberta && (sugestoes.length > 0 || buscando)
+  const mostrar = aberta && (sugestoes.length > 0 || buscando || nada)
 
   return (
     <div className="busca-endereco">
@@ -152,7 +171,7 @@ export function BuscaEndereco({ id, className, value, onChange, onEscolher }: Pr
             <li key={`${s.rua}|${s.bairro}`} role="option" aria-selected={false}>
               {/* onMouseDown: escolhe antes de o campo perder o foco e fechar a lista */}
               <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => escolher(s)}>
-                <span className="sugestao-pino">📍</span>
+                <svg className="sugestao-pino" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21.5s-7-6.3-7-11.7a7 7 0 0 1 14 0c0 5.4-7 11.7-7 11.7z" /><circle cx="12" cy="9.8" r="2.6" /></svg>
                 <span>
                   <b>{s.rua}</b>
                   <small>{s.bairro ? `${s.bairro} · ` : ''}Sobral - CE{s.cep ? ` · CEP ${s.cep}` : ''}</small>
@@ -161,6 +180,7 @@ export function BuscaEndereco({ id, className, value, onChange, onEscolher }: Pr
             </li>
           ))}
           {buscando && sugestoes.length === 0 && <li className="sugestao-info">Procurando ruas em Sobral…</li>}
+          {!buscando && nada && <li className="sugestao-info">Não achamos essa rua em Sobral. Confira o nome ou escolha o bairro abaixo.</li>}
         </ul>
       )}
     </div>

@@ -66,6 +66,12 @@ async function chamarApi<T>(caminho: string, opcoes?: RequestInit): Promise<T> {
 export const enviarPedido = (pedido: NovoPedido) =>
   chamarApi<Pedido>('/pedidos', { method: 'POST', body: JSON.stringify(pedido) })
 
+// Quanto custa a entrega: bairro da tabela (valor fixo) ou, fora da tabela, pela distância até a loja.
+// O servidor recalcula na hora do pedido; isto é só para mostrar o valor antes.
+export type Entrega = { bairro: string; frete: number; modo: 'bairro' | 'distancia'; km?: number }
+export const consultarFrete = (endereco: string, bairro: string) =>
+  chamarApi<Entrega>('/frete', { method: 'POST', body: JSON.stringify({ endereco, bairro }) })
+
 export const buscarPedido = (id: string, chave: string) =>
   chamarApi<Pedido>(`/pedidos/${encodeURIComponent(id)}?chave=${encodeURIComponent(chave)}`)
 

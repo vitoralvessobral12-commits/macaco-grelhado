@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { brl } from '../../data/cardapio'
 import { TEMPO_ENTREGA, TEMPO_RETIRADA } from '../../data/entrega'
 import { LOJA, whatsappComTexto } from '../../data/loja'
+import { Modal } from '../components/Modal'
 import { Topo } from '../components/Topo'
+import { useToast } from '../components/Toast'
+import { copiarTexto, registrarEvento, usePagina } from '../../ui'
 import { NOME_PAGAMENTO, ULTIMA_ETAPA, apagarMeusDados, buscarPedido, esquecerDadosDoAparelho, etapasDo } from '../pedidos'
 import type { Pedido } from '../pedidos'
 
@@ -19,6 +22,21 @@ export default function PedidoPage() {
   const [semConexao, setSemConexao] = useState(false)
   const [apagando, setApagando] = useState(false)
   const [erroApagar, setErroApagar] = useState<string | null>(null)
+  const [confirmarApagar, setConfirmarApagar] = useState(false)
+  const toast = useToast()
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Chegou agora do "Enviar pedido": a tela comemora (pico da experiência)
+  const [recemEnviado] = useState(() => !!(location.state as { enviado?: boolean } | null)?.enviado)
+  const avisou = useRef(false)
+  usePagina(`Pedido #${id} · Macaco Grelhado`, 'Acompanhe o status do seu pedido no Macaco Grelhado.')
+
+  useEffect(() => {
+    if (!recemEnviado || avisou.current) return
+    avisou.current = true
+    toast({ texto: '🎉 Pedido enviado para a loja!' })
+    navigate(location.pathname + location.search, { replace: true, state: null }) // recarregar não repete o aviso
+  }, [recemEnviado, toast, navigate, location.pathname, location.search])
 
   const finalizado = !!pedido && (pedido.etapa >= ULTIMA_ETAPA || !!pedido.recusado)
 
@@ -70,26 +88,31 @@ export default function PedidoPage() {
 
   // LGPD: apaga nome, telefone e endereço deste e dos outros pedidos já entregues do mesmo telefone
   const apagarDados = async () => {
-    const ok = window.confirm(
-      'Apagar seu nome, telefone e endereço deste pedido e dos seus outros pedidos já entregues?\n\nOs itens e valores continuam registrados, sem o seu nome. Não dá para desfazer.',
-    )
-    if (!ok) return
     setApagando(true)
     setErroApagar(null)
     try {
       await apagarMeusDados(id, chave)
       esquecerDadosDoAparelho()
       setPedido(await buscarPedido(id, chave))
+      toast({ texto: '🔒 Seus dados foram apagados' })
     } catch (e) {
       setErroApagar((e as Error).message)
+      toast({ texto: `⚠️ ${(e as Error).message}`, tipo: 'erro' })
     } finally {
       setApagando(false)
+      setConfirmarApagar(false)
     }
   }
 
   const etapas = etapasDo(pedido.tipo)
   const etapa = etapas[pedido.etapa]
   const hora = new Date(pedido.criadoEm).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+  const copiarLink = async () => {
+    if (await copiarTexto(window.location.href)) toast({ texto: '🔗 Link do pedido copiado' })
+    else toast({ texto: 'Não deu para copiar o link', tipo: 'erro' })
+  }
+  const celebrar = !pedido.recusado && (finalizado || (recemEnviado && pedido.etapa === 0))
+
   const msgWhats = pedido.dadosApagados
     ? `Olá! Sobre o meu pedido #${pedido.id}.`
     : `Olá! Sobre o meu pedido #${pedido.id} (${pedido.cliente.nome}).`
@@ -105,8 +128,15 @@ export default function PedidoPage() {
             <p>{pedido.recusado.motivo}</p>
           </div>
         ) : (
-          <div className={`status-cartao${finalizado ? ' concluido' : ''}`}>
-            <span className="status-icone">{etapa.icone}</span>
+          <div className={`status-cartao${finalizado ? ' concluido' : ''}${celebrar ? ' celebra' : ''}`}>
+            {celebrar ? (
+              <span className="check-animado" aria-hidden="true">
+                <span className="check-halo" />
+                <span className="check-circulo">✓</span>
+              </span>
+            ) : (
+              <span className="status-icone">{etapa.icone}</span>
+            )}
             <h2 className="display">{etapa.titulo}</h2>
             <p>{etapa.descricao}</p>
             {!finalizado && (
@@ -176,9 +206,10 @@ export default function PedidoPage() {
         </section>
 
         <div className="acoes-pedido">
-          <a href={whatsappComTexto(msgWhats)} target="_blank" rel="noopener" className="btn btn-ghost largo">
+          <a href={whatsappComTexto(msgWhats)} target="_blank" rel="noopener" className="btn btn-ghost largo" onClick={() => registrarEvento('clique_whatsapp', { origem: 'pedido' })}>
             💬 Falar com a loja
           </a>
+          <button type="button" className="btn btn-ghost largo" onClick={copiarLink}>🔗 Copiar link do pedido</button>
           <Link to="/cardapio" className="btn btn-primary largo">Fazer outro pedido</Link>
         </div>
         {!finalizado && <p className="nota-demo">Esta tela se atualiza sozinha quando a loja muda o status.</p>}
@@ -189,7 +220,7 @@ export default function PedidoPage() {
           finalizado && (
             <div className="meus-dados">
               <p>Não quer que a loja guarde seu nome, telefone e endereço?</p>
-              <button type="button" className="btn-apagar" onClick={apagarDados} disabled={apagando}>
+              <button type="button" className="btn-apagar" onClick={() => setConfirmarApagar(true)} disabled={apagando}>
                 {apagando ? 'Apagando…' : '🗑️ Apagar meus dados'}
               </button>
               {erroApagar && <p className="erro-envio" role="alert">⚠️ {erroApagar}</p>}
@@ -198,6 +229,19 @@ export default function PedidoPage() {
         )}
         <p className="rodape-cardapio"><Link to="/privacidade">Política de privacidade</Link></p>
       </main>
+
+      <Modal
+        aberto={confirmarApagar}
+        perigo
+        titulo="Apagar meus dados?"
+        rotuloConfirmar={apagando ? 'Apagando…' : 'Apagar meus dados'}
+        onConfirmar={apagarDados}
+        onFechar={() => setConfirmarApagar(false)}
+        ocupado={apagando}
+      >
+        <p>Seu nome, telefone e endereço saem deste pedido e dos seus outros pedidos já entregues.</p>
+        <p>Os itens e valores continuam registrados, sem o seu nome. Não dá para desfazer.</p>
+      </Modal>
     </>
   )
 }

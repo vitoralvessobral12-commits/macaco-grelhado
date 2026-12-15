@@ -1,0 +1,9 @@
+# Enquanto o site for prévia, o <meta name="robots" content="noindex"> e o X-Robots-Tag seguram a indexação.
+# Páginas de pedido (/pedido/...) têm dados do cliente: ficam fora.
+User-agent: *
+Allow: /
+Disallow: /pedido/
+Disallow: /cardapio/finalizar
+Disallow: /cardapio/carrinho
+
+Sitemap: https://macaco-grelhado-cardapio.vercel.app/sitemap.xml

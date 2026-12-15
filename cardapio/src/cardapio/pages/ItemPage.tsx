@@ -6,6 +6,7 @@ import { Quantidade } from '../components/Quantidade'
 import { Topo } from '../components/Topo'
 import { useCardapio } from '../context/CardapioContext'
 import { useCarrinho } from '../context/CarrinhoContext'
+import { registrarEvento, usePagina } from '../../ui'
 
 // Sugestões que aparecem na página dos burgers (vão direto para o carrinho).
 const PECA_JUNTO = ['d1', 'd2', 'a1']
@@ -20,6 +21,11 @@ export default function ItemPage() {
   const navigate = useNavigate()
   const [qtd, setQtd] = useState(1)
   const [obs, setObs] = useState('')
+  const [adicionado, setAdicionado] = useState(false)
+  usePagina(
+    item ? `${item.nome} · Cardápio Macaco Grelhado` : 'Item não encontrado · Macaco Grelhado',
+    item ? `${item.nome}: ${item.desc} Peça pelo cardápio do Macaco Grelhado, em Sobral.` : undefined,
+  )
 
   if (!item) {
     return (
@@ -33,14 +39,19 @@ export default function ItemPage() {
     )
   }
 
+  // Feedback na hora (✓ Adicionado) e volta para a lista logo depois, onde aparece o aviso com "Desfazer"
   const confirmar = () => {
+    if (adicionado) return
     adicionar(item.id, qtd, obs)
-    navigate('/cardapio', { state: { adicionado: qtd > 1 ? `${qtd}x ${item.nome}` : item.nome } })
+    registrarEvento('adicionar_carrinho', { item: item.nome, origem: 'pagina_item', qtd })
+    setAdicionado(true)
+    const estado = { adicionado: qtd > 1 ? `${qtd}x ${item.nome}` : item.nome, chave: `${item.id}|${obs.trim()}`, qtd }
+    window.setTimeout(() => navigate('/cardapio', { state: estado }), 450)
   }
 
   return (
     <>
-      <Topo titulo={item.nome} voltarPara="/cardapio" />
+      <Topo titulo={item.nome} voltarPara="/cardapio" historico />
       <main className="conteudo com-barra">
         <div className="item-destaque">
           <FotoItem item={item} prioridade />
@@ -70,12 +81,12 @@ export default function ItemPage() {
               const qtdExtra = qtdDoItem(extra.id)
               return (
                 <div className="extra" key={extra.id}>
-                  <FotoItem item={extra} className="extra-foto" />
+                  <FotoItem item={extra} className="extra-foto" miniatura />
                   <div className="extra-info">
                     <b>{extra.nome}</b>
                     <span>+ {brl(extra.preco)}</span>
                   </div>
-                  <button type="button" className={`extra-btn${qtdExtra ? ' on' : ''}`} onClick={() => adicionar(extra.id)} aria-label={`Adicionar ${extra.nome}`}>
+                  <button type="button" className={`extra-btn${qtdExtra ? ' on' : ''}`} key={qtdExtra} onClick={() => { adicionar(extra.id); registrarEvento('adicionar_carrinho', { item: extra.nome, origem: 'peca_junto' }) }} aria-label={`Adicionar ${extra.nome}`}>
                     {qtdExtra ? `${qtdExtra} ✓` : '+'}
                   </button>
                 </div>
@@ -88,8 +99,8 @@ export default function ItemPage() {
       <div className="barra-fixa">
         <div className="barra-item">
           <Quantidade valor={qtd} min={1} onMenos={() => setQtd((q) => q - 1)} onMais={() => setQtd((q) => q + 1)} />
-          <button type="button" className="btn btn-primary" onClick={confirmar}>
-            Adicionar · {brl(item.preco * qtd)}
+          <button type="button" className={`btn btn-primary btn-adicionar${adicionado ? ' ok' : ''}`} onClick={confirmar} aria-live="polite">
+            {adicionado ? '✓ Adicionado' : `Adicionar · ${brl(item.preco * qtd)}`}
           </button>
         </div>
       </div>
