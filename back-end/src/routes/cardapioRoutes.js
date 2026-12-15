@@ -1,6 +1,7 @@
 const express = require('express')
 const router = express.Router()
 const { rateLimit } = require('express-rate-limit')
+const { LimiteNoBanco } = require('./../middlewares/limiteNoBanco')
 const sequelize = require('./../database')
 const { ItemCardapio } = require('./../models')
 const { autenticarEquipe } = require('./../middlewares/autenticar')
@@ -96,6 +97,8 @@ router.delete('/painel/cardapio/itens/:id', autenticarEquipe, validar({ params: 
 // ---------- envio de foto ----------
 // O painel já reduz a foto antes de enviar (~200 kb); aceita até 3 MB por segurança.
 const limiteFotos = rateLimit({
+    store: new LimiteNoBanco('fotos'),
+    passOnStoreError: true,
     windowMs: 15 * 60 * 1000,
     limit: 30,
     standardHeaders: 'draft-8',

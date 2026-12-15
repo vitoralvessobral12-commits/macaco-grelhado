@@ -3,20 +3,42 @@ const router = express.Router()
 const { Pedido, ItemCardapio } = require('./../models')
 const sequelize = require('./../database')
 const { validar } = require('./../middlewares/validar')
-const { limitePedidos, limiteExclusao } = require('./../middlewares/limites')
-const { paramsPedido, queryAcompanhar, novoPedido } = require('./../esquemas')
+const { limitePedidos, limiteExclusao, limiteFrete } = require('./../middlewares/limites')
+const { paramsPedido, queryAcompanhar, novoPedido, consultaFrete } = require('./../esquemas')
 const { iguais, novaChave } = require('./../seguranca')
 const { tratar } = require('./../tratar')
 const { registrar } = require('./../contas')
 const { jaApagado, emAndamento, anonimizar } = require('./../privacidade')
+const { lojaAberta } = require('./../horario')
+const { calcularEntrega } = require('./../calculoEntrega')
 
 // Rotas públicas: usadas pelo site do cardápio (cliente)
 
 const centavos = (v) => Math.round(v * 100) / 100
 
+// Quanto custa a entrega para este endereço (o site mostra antes de fechar o pedido)
+router.post('/frete', limiteFrete, validar({ body: consultaFrete }), tratar(async (req, res) => {
+    const { endereco, bairro } = req.validado.body
+    const entrega = await calcularEntrega(endereco, bairro)
+    if (!entrega.ok) return res.status(400).json({ error: entrega.erro })
+    const { ok, ...resto } = entrega
+    res.json(resto)
+}))
+
 // Cliente envia o pedido
 router.post('/pedidos', limitePedidos, validar({ body: novoPedido }), tratar(async (req, res) => {
-    const { cliente, tipo, bairro, endereco, referencia, pagamento, trocoPara, frete } = req.validado.body
+    const { cliente, tipo, endereco, referencia, pagamento, trocoPara } = req.validado.body
+
+    if (!lojaAberta()) {
+        return res.status(409).json({ error: 'A loja está fechada agora. Pedidos das 17h15 às 22h (fechado às quartas).' })
+    }
+
+    // Frete: sempre calculado aqui (tabela do bairro ou distância). O valor do navegador não vale.
+    let entrega = null
+    if (tipo === 'entrega') {
+        entrega = await calcularEntrega(endereco, req.validado.body.bairro)
+        if (!entrega.ok) return res.status(400).json({ error: entrega.erro })
+    }
 
     // Nome e preço vêm do cardápio do banco, não do navegador (o cliente não consegue mudar o valor)
     const ids = [...new Set(req.validado.body.itens.map((i) => i.itemId))]
@@ -32,20 +54,25 @@ router.post('/pedidos', limitePedidos, validar({ body: novoPedido }), tratar(asy
 
     // O total é sempre refeito aqui a partir dos itens
     const subtotal = centavos(itens.reduce((soma, i) => soma + i.preco * i.qtd, 0))
-    const valorFrete = tipo === 'entrega' ? frete : 0
+    const valorFrete = entrega ? entrega.frete : 0
+    const total = centavos(subtotal + valorFrete)
+
+    if (pagamento === 'dinheiro' && trocoPara && trocoPara < total) {
+        return res.status(400).json({ error: `O troco precisa ser para R$ ${total.toFixed(2).replace('.', ',')} ou mais.` })
+    }
 
     const pedido = await Pedido.create({
         chave: novaChave(),
         clienteNome: cliente.nome,
         clienteTelefone: cliente.telefone,
         tipo,
-        ...(tipo === 'entrega' && { bairro, endereco, referencia: referencia || '' }),
+        ...(entrega && { bairro: entrega.bairro, endereco, referencia: referencia || '' }),
         pagamento,
         ...(pagamento === 'dinheiro' && trocoPara && { trocoPara }),
         itens,
         subtotal,
         frete: valorFrete,
-        total: centavos(subtotal + valorFrete)
+        total
     })
 
     res.status(201).json(pedido.paraApi())

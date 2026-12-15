@@ -99,9 +99,16 @@ const novoPedido = z
         pagamento: z.enum(['pix', 'credito', 'debito', 'dinheiro'], { error: 'Escolha a forma de pagamento' }),
         trocoPara: z.number().min(0).max(10000).optional(),
         itens: z.array(itemPedido, { error: 'O pedido está vazio' }).min(1, 'O pedido está vazio').max(30, 'Pedido grande demais'),
-        frete: z.number({ error: 'Taxa de entrega inválida' }).min(0).max(50)
+        // Ignorado: o servidor calcula o frete pelo bairro (fica aceito só para versões antigas do site)
+        frete: z.number().optional()
     })
     .refine((p) => p.tipo === 'retirada' || (p.bairro && p.endereco && p.endereco.length >= 5), 'Informe bairro, rua e número')
+
+// Consulta do frete antes de fechar o pedido (o site mostra o valor; o pedido recalcula)
+const consultaFrete = z.object({
+    endereco: texto(120, 'Endereço muito longo').min(3, 'Informe a rua'),
+    bairro: texto(60, 'Bairro inválido').min(2, 'Informe o bairro')
+})
 
 // ---------- cardápio (editado no painel) ----------
 const CATEGORIAS = ['burgers', 'combos', 'acompanhamentos', 'bebidas']
@@ -135,7 +142,7 @@ const itemCardapio = z.object({
 })
 
 module.exports = {
-    paramsPedido, queryAcompanhar, queryPeriodo, login, acaoPedido, novoPedido,
+    paramsPedido, queryAcompanhar, queryPeriodo, login, acaoPedido, novoPedido, consultaFrete,
     paramsItem, itemCardapio, MAX_DESTAQUES,
     paramsUsuario, novoUsuario, alterarUsuario, trocarSenha, queryRegistros
 }
