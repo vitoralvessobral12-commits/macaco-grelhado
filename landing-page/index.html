@@ -3,14 +3,77 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Prévia: fica fora do Google até a loja aprovar. Para indexar, apague esta linha e o X-Robots-Tag do vercel.json -->
     <meta name="robots" content="noindex,nofollow" />
     <meta name="theme-color" content="#0f0d0a" />
-    <meta name="description" content="Macaco Grelhado · hambúrguer de verdade no Centro de Sobral desde 2017." />
-    <link rel="icon" type="image/png" href="/fotos/logo.png" />
+    <title>Macaco Grelhado · Hambúrguer de verdade em Sobral</title>
+    <meta name="description" content="Hambúrguer grelhado na hora no Centro de Sobral desde 2017. Veja o cardápio com fotos, peça pelo celular para entrega ou retirada e acompanhe o pedido." />
+    <link rel="canonical" href="https://macaco-grelhado.vercel.app/" />
+
+    <!-- Ícones -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icones/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icones/favicon-16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/icones/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Compartilhamento (WhatsApp, Instagram, Facebook) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Macaco Grelhado" />
+    <meta property="og:title" content="Macaco Grelhado · Hambúrguer de verdade em Sobral" />
+    <meta property="og:description" content="Grelhado na hora no Centro de Sobral desde 2017. Peça pelo celular para entrega ou retirada." />
+    <meta property="og:url" content="https://macaco-grelhado.vercel.app/" />
+    <meta property="og:image" content="https://macaco-grelhado.vercel.app/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Macaco Grelhado: hambúrguer de verdade em Sobral" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Fontes sem travar a primeira pintura -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <title>Macaco Grelhado · Hambúrguer de verdade em Sobral</title>
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" media="print" id="fontes" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" /></noscript>
+    <link rel="preload" as="image" href="/fotos/gorila.webp" type="image/webp" fetchpriority="high" />
+
+    <!-- Dados da loja para o Google (horário, endereço, telefone) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "Macaco Grelhado",
+        "url": "https://macaco-grelhado.vercel.app/",
+        "image": "https://macaco-grelhado.vercel.app/og-image.jpg",
+        "logo": "https://macaco-grelhado.vercel.app/icones/icon-512.png",
+        "telephone": "+55 88 99221-9121",
+        "servesCuisine": ["Hambúrguer", "Lanches"],
+        "priceRange": "R$",
+        "foundingDate": "2017",
+        "menu": "https://macaco-grelhado-cardapio.vercel.app/cardapio",
+        "acceptsReservations": false,
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "R. Oriano Mendes, 217",
+          "addressLocality": "Sobral",
+          "addressRegion": "CE",
+          "addressCountry": "BR"
+        },
+        "geo": { "@type": "GeoCoordinates", "latitude": -3.6872313, "longitude": -40.344236 },
+        "openingHoursSpecification": [
+          {
+            "@type": "OpeningHoursSpecification",
+            "dayOfWeek": ["Monday", "Tuesday", "Thursday", "Friday", "Saturday", "Sunday"],
+            "opens": "17:15",
+            "closes": "22:00"
+          }
+        ],
+        "sameAs": ["https://www.instagram.com/macacogrelhado/"]
+      }
+    </script>
+    <!-- Vercel Web Analytics (sem cookies): só carrega no site publicado e se estiver ligado no painel da Vercel -->
+    <script src="/inicio.js"></script>
   </head>
   <body>
     <div id="root"></div>

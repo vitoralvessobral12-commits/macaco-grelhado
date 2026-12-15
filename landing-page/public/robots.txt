@@ -1,0 +1,5 @@
+# Enquanto o site for prévia, o <meta name="robots" content="noindex"> e o X-Robots-Tag seguram a indexação.
+User-agent: *
+Allow: /
+
+Sitemap: https://macaco-grelhado.vercel.app/sitemap.xml
