@@ -9,6 +9,8 @@ import CarrinhoPage from './cardapio/pages/CarrinhoPage'
 const FinalizarPage = lazy(() => import('./cardapio/pages/FinalizarPage'))
 const PedidoPage = lazy(() => import('./cardapio/pages/PedidoPage'))
 const PrivacidadePage = lazy(() => import('./cardapio/pages/PrivacidadePage'))
+const MesaPage = lazy(() => import('./cardapio/pages/MesaPage'))
+const ComandaPage = lazy(() => import('./cardapio/pages/ComandaPage'))
 const NaoEncontrada = lazy(() => import('./components/NaoEncontrada'))
 
 // Volta ao topo ao trocar de página (exceto quando o link aponta para uma âncora).
@@ -36,6 +38,8 @@ export default function App() {
           <Route path="/cardapio/finalizar" element={<FinalizarPage />} />
           <Route path="/pedido/:id" element={<PedidoPage />} />
           <Route path="/privacidade" element={<PrivacidadePage />} />
+          <Route path="/mesa/:numero" element={<MesaPage />} />
+          <Route path="/comanda" element={<ComandaPage />} />
         </Route>
 
         <Route path="*" element={<NaoEncontrada />} />

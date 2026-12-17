@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { NaoEncontrada, guardarComanda, pedirNaComanda, useMinhaComanda } from '../comanda'
 import { brl } from '../../data/cardapio'
 import { FotoItem } from '../components/FotoItem'
 import { Modal } from '../components/Modal'
@@ -20,6 +21,30 @@ export default function CarrinhoPage() {
   const { itens } = useCardapio()
   const toast = useToast()
   const [confirmacao, setConfirmacao] = useState<Confirmacao>(null)
+  const navigate = useNavigate()
+  // Na mesa (comanda aberta pelo QR Code): o pedido vai direto para a comanda, sem entrega nem pagamento
+  const comanda = useMinhaComanda()
+  const [enviarMesa, setEnviarMesa] = useState(false)
+  const [enviando, setEnviando] = useState(false)
+  const [erroMesa, setErroMesa] = useState('')
+
+  const mandarParaMesa = async () => {
+    if (!comanda) return
+    setEnviando(true)
+    setErroMesa('')
+    try {
+      await pedirNaComanda(comanda, linhas.map((l) => ({ itemId: l.itemId, qtd: l.qtd, obs: l.obs })))
+      limpar()
+      toast({ texto: `Pedido enviado para a mesa ${comanda.mesa}` })
+      navigate('/comanda')
+    } catch (e) {
+      if (e instanceof NaoEncontrada) guardarComanda(null)
+      setErroMesa((e as Error).message)
+    } finally {
+      setEnviando(false)
+      setEnviarMesa(false)
+    }
+  }
 
   const confirmar = () => {
     if (!confirmacao) return
@@ -83,8 +108,14 @@ export default function CarrinhoPage() {
 
         <div className="resumo">
           <div><span>Subtotal</span><span>{brl(subtotal)}</span></div>
-          <div className="resumo-nota"><span>Taxa de entrega</span><span>calculada no próximo passo</span></div>
+          {comanda ? (
+            <div className="resumo-nota"><span>Vai para a comanda de {comanda.nome}</span><span>Mesa {comanda.mesa}</span></div>
+          ) : (
+            <div className="resumo-nota"><span>Taxa de entrega</span><span>calculada no próximo passo</span></div>
+          )}
         </div>
+
+        {erroMesa && <p className="erro-envio" role="alert">{erroMesa}</p>}
 
         <p className="centro-limpar">
           <button type="button" className="link-remover" onClick={() => setConfirmacao({ tipo: 'limpar' })}>
@@ -94,11 +125,32 @@ export default function CarrinhoPage() {
       </main>
 
       <div className="barra-fixa">
-        <Link to="/cardapio/finalizar" className="btn btn-primary barra-btn">
-          <span>Continuar</span>
-          <span>{brl(subtotal)}</span>
-        </Link>
+        {comanda ? (
+          <button type="button" className="btn btn-primary barra-btn" onClick={() => setEnviarMesa(true)}>
+            <span>Enviar para a mesa {comanda.mesa}</span>
+            <span>{brl(subtotal)}</span>
+          </button>
+        ) : (
+          <Link to="/cardapio/finalizar" className="btn btn-primary barra-btn">
+            <span>Continuar</span>
+            <span>{brl(subtotal)}</span>
+          </Link>
+        )}
       </div>
+
+      <Modal
+        aberto={enviarMesa}
+        titulo={`Enviar para a mesa ${comanda?.mesa ?? ''}?`}
+        rotuloConfirmar={enviando ? 'Enviando…' : 'Enviar pedido'}
+        ocupado={enviando}
+        onConfirmar={mandarParaMesa}
+        onFechar={() => setEnviarMesa(false)}
+      >
+        <p>
+          {quantidade} {quantidade > 1 ? 'itens' : 'item'} ({brl(subtotal)}) entram na comanda de <b>{comanda?.nome}</b>.
+          A conta é paga com o garçom no fim.
+        </p>
+      </Modal>
 
       <Modal
         aberto={!!confirmacao}
