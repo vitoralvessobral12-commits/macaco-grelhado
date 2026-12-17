@@ -141,8 +141,58 @@ const itemCardapio = z.object({
     ativo: z.boolean().default(true)
 })
 
+// ---------- mesas e comandas ----------
+const paramsMesa = z.object({
+    numero: z.string().regex(/^\d{1,3}$/, 'Mesa não encontrada').transform(Number)
+})
+const paramsComanda = z.object({
+    id: z.string().regex(/^\d{1,9}$/, 'Comanda não encontrada').transform(Number)
+})
+const paramsMesaComanda = paramsMesa.extend(paramsComanda.shape)
+
+// Código secreto do QR Code da mesa e chave secreta da comanda (guardada no celular)
+const codigoMesa = z.string({ error: 'Mesa não encontrada' }).regex(/^[a-f0-9]{16}$/, 'Mesa não encontrada')
+const chaveComanda = z.string({ error: 'Comanda não encontrada' }).regex(/^[a-f0-9]{32}$/, 'Comanda não encontrada')
+
+const queryMesa = z.object({ codigo: codigoMesa })
+const queryComanda = z.object({ chave: chaveComanda })
+
+const abrirComanda = z.object({
+    codigo: codigoMesa,
+    nome: texto(40, 'Nome muito longo (até 40 letras)').min(2, 'Informe seu nome')
+})
+const entrarComanda = z.object({ codigo: codigoMesa })
+
+// Na mesa, o servidor busca nome e preço no cardápio: o navegador manda só o item e a quantidade
+const pedidoNaMesa = z.object({
+    chave: chaveComanda,
+    itens: z
+        .array(
+            z.object({
+                itemId: z.string().regex(/^[a-z]\d{1,2}$/, 'Item inválido'),
+                qtd: z.number({ error: 'Quantidade inválida' }).int().min(1, 'Quantidade inválida').max(50, 'Quantidade inválida'),
+                obs: texto(140, 'Observação muito longa').default('')
+            }),
+            { error: 'O pedido está vazio' }
+        )
+        .min(1, 'O pedido está vazio')
+        .max(30, 'Pedido grande demais')
+})
+
+const acaoComanda = z.object({ acao: z.enum(['liberar', 'fechar'], { error: 'Ação inválida' }) })
+const acaoPedidoMesa = z.object({ acao: z.enum(['avancar', 'cancelar'], { error: 'Ação inválida' }) })
+const novasMesas = z
+    .object({
+        de: z.number({ error: 'Informe as mesas' }).int().min(1, 'Mesa inválida').max(999, 'Mesa inválida'),
+        ate: z.number({ error: 'Informe as mesas' }).int().min(1, 'Mesa inválida').max(999, 'Mesa inválida')
+    })
+    .refine((m) => m.de <= m.ate, 'A primeira mesa precisa ser menor ou igual à última')
+    .refine((m) => m.ate - m.de < 200, 'Crie até 200 mesas de uma vez')
+
 module.exports = {
     paramsPedido, queryAcompanhar, queryPeriodo, login, acaoPedido, novoPedido, consultaFrete,
     paramsItem, itemCardapio, MAX_DESTAQUES,
-    paramsUsuario, novoUsuario, alterarUsuario, trocarSenha, queryRegistros
+    paramsUsuario, novoUsuario, alterarUsuario, trocarSenha, queryRegistros,
+    paramsMesa, paramsComanda, paramsMesaComanda, queryMesa, queryComanda, abrirComanda, entrarComanda,
+    pedidoNaMesa, acaoComanda, acaoPedidoMesa, novasMesas
 }

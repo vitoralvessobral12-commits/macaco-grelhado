@@ -66,4 +66,30 @@ const limiteFrete = rateLimit({
     message: resposta('Muitas consultas de entrega. Espere alguns minutos e tente de novo.')
 })
 
-module.exports = { limiteFrete, limiteGeral, limiteLoginPainel, limiteLoginDashboard, limitePedidos, limiteExclusao }
+// Mesas: no salão, todos os clientes usam o mesmo Wi-Fi (mesmo IP). Por isso o limite
+// conta por mesa e por comanda, e não por IP (senão um sábado cheio bloquearia a loja).
+// Abrir ou entrar em comanda: até 30 por mesa a cada 15 min.
+const limiteComandas = rateLimit({
+    store: new LimiteNoBanco('comandas'),
+    passOnStoreError: true,
+    windowMs: QUINZE_MIN,
+    limit: 30,
+    keyGenerator: (req) => `mesa:${String(req.params.numero).slice(0, 4)}`,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: resposta('Muitas tentativas nesta mesa. Chame o garçom.')
+})
+
+// Pedidos pela comanda: até 20 envios por comanda a cada 15 min
+const limitePedidosMesa = rateLimit({
+    store: new LimiteNoBanco('pedidos-mesa'),
+    passOnStoreError: true,
+    windowMs: QUINZE_MIN,
+    limit: 20,
+    keyGenerator: (req) => `comanda:${String(req.params.id).slice(0, 10)}`,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: resposta('Muitos pedidos seguidos nesta comanda. Chame o garçom.')
+})
+
+module.exports = { limiteComandas, limitePedidosMesa, limiteFrete, limiteGeral, limiteLoginPainel, limiteLoginDashboard, limitePedidos, limiteExclusao }

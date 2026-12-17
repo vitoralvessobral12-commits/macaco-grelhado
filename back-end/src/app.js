@@ -18,6 +18,7 @@ const dashboardRoutes = require('./routes/dashboardRoutes')
 const cardapioRoutes = require('./routes/cardapioRoutes')
 const contaRoutes = require('./routes/contaRoutes')
 const equipeRoutes = require('./routes/equipeRoutes')
+const mesaRoutes = require('./routes/mesaRoutes')
 
 const app = express()
 
@@ -81,6 +82,7 @@ app.use(painelRoutes)
 app.use(dashboardRoutes)
 app.use(cardapioRoutes)
 app.use(equipeRoutes)
+app.use(mesaRoutes)
 
 app.use((req, res) => {
     res.status(404).json({ error: 'Rota não encontrada' })
