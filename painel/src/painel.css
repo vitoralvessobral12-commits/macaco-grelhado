@@ -90,3 +90,60 @@
 .motivos input[type='radio'] { margin-top: 3px; accent-color: var(--yellow); }
 .modal-acoes { display: flex; gap: 10px; margin-top: 18px; }
 .modal-acoes .btn { flex: 1; }
+
+/* ---------- Mesas (comandas pelo QR Code) ---------- */
+.mesas-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; padding: 18px 20px 40px; align-items: start; }
+.mesa-card { background: var(--bg2); border: 1px solid var(--line); border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.mesa-card.esperando { border-color: var(--yellow); box-shadow: 0 0 0 3px rgba(255, 194, 26, .15); }
+.mesa-card-topo { display: flex; align-items: center; gap: 10px; }
+.mesa-card-topo h2 { font-size: 1.9rem; flex: 1; }
+.mesa-total { font-weight: 800; color: var(--yellow); }
+.comanda { background: var(--card); border: 1px solid var(--line); border-left: 5px solid var(--orange); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.comanda.aguardando { border-left-color: var(--yellow); animation: chegou 1s ease-out; }
+.comanda-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.comanda-topo > div { display: flex; flex-direction: column; min-width: 0; }
+.comanda-topo b { font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.comanda-topo small { color: var(--muted); font-size: .8rem; }
+.comanda-total { font-weight: 800; }
+.comanda-sem { color: #7d6e57; font-size: .86rem; }
+.pm { border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.pm ul { list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: .95rem; }
+.pm em { color: #ffb07a; font-size: .86rem; }
+.pm.cancelado { opacity: .5; }
+.pm.cancelado ul { text-decoration: line-through; }
+.pm-rodape { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pm-etapa { flex: 1; color: var(--muted); font-size: .8rem; font-weight: 600; }
+.pm.e0 .pm-etapa { color: var(--yellow); }
+.pm.e1 .pm-etapa { color: #ffb07a; }
+.pm.e2 .pm-etapa { color: #8fe0ad; }
+.link-cancelar { background: none; border: 0; color: #ff8a70; font: inherit; font-size: .82rem; text-decoration: underline; cursor: pointer; }
+.comanda-fechar { align-self: stretch; }
+.fechar-lista { list-style: none; margin: 10px 0; display: flex; flex-direction: column; gap: 6px; }
+.fechar-lista li { display: flex; justify-content: space-between; gap: 12px; }
+.fechar-total { font-weight: 800; font-size: 1.1rem; border-top: 1px solid var(--line); padding-top: 8px; }
+.fechar-nota { color: var(--muted); font-size: .84rem; }
+
+.mesas-criar { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; padding: 18px 20px 0; }
+.mesas-criar p { flex-basis: 100%; color: var(--muted); font-size: .9rem; }
+.mesas-criar label { display: flex; flex-direction: column; gap: 6px; font-size: .85rem; font-weight: 600; }
+.mesas-criar .campo { width: 110px; }
+.qr-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; padding: 18px 20px 40px; }
+.qr-cartao { background: #fff; color: #1a1208; border-radius: 18px; padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; break-inside: avoid; }
+.qr-cartao figcaption { display: flex; align-items: baseline; gap: 8px; }
+.qr-cartao figcaption span { font-weight: 800; text-transform: uppercase; letter-spacing: .12em; font-size: .8rem; }
+.qr-cartao figcaption b { font-size: 2.6rem; line-height: 1; }
+.qr-img { width: 100%; max-width: 190px; }
+.qr-img svg { width: 100%; height: auto; display: block; }
+.qr-instrucao { font-size: .8rem; font-weight: 600; }
+.qr-acoes { display: flex; gap: 8px; }
+.qr-acoes .btn { color: #1a1208; border-color: #d8cdb8; }
+.qr-cartao.inativa { opacity: .55; }
+.qr-inativa { padding: 40px 0; font-weight: 700; }
+
+@media print {
+  .nao-imprimir { display: none !important; }
+  body, .painel { background: #fff !important; }
+  .qr-grade { grid-template-columns: repeat(3, 1fr); padding: 0; gap: 10mm; }
+  .qr-cartao { border: 1px dashed #999; border-radius: 0; }
+}
+.qr-link { font-size: .68rem; color: #6b5a40; word-break: break-all; text-decoration: underline; }

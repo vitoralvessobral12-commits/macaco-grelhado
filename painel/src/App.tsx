@@ -4,6 +4,8 @@ import PedidosPage from './pages/PedidosPage'
 import DashboardPage from './pages/DashboardPage'
 import CardapioEditorPage from './pages/CardapioEditorPage'
 import EquipePage from './pages/EquipePage'
+import MesasPage from './pages/MesasPage'
+import MesasConfigPage from './pages/MesasConfigPage'
 import { RotaProtegida } from './components/RotaProtegida'
 import './painel.css'
 
@@ -41,6 +43,22 @@ export default function App() {
         element={
           <RotaProtegida acesso="dashboard">
             <EquipePage />
+          </RotaProtegida>
+        }
+      />
+      <Route
+        path="/mesas"
+        element={
+          <RotaProtegida>
+            <MesasPage />
+          </RotaProtegida>
+        }
+      />
+      <Route
+        path="/dashboard/mesas"
+        element={
+          <RotaProtegida acesso="dashboard">
+            <MesasConfigPage />
           </RotaProtegida>
         }
       />

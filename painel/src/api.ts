@@ -175,3 +175,35 @@ export const URL_CARDAPIO = (
 export const enderecoFoto = (foto?: string) => (!foto ? '' : foto.startsWith('/') ? `${URL_CARDAPIO}${foto}` : foto)
 
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+
+// ---------- Mesas (comanda pelo QR Code da mesa) ----------
+export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; total: number; etapa: number; cancelado?: boolean }
+export type ComandaPainel = { id: number; nome: string; status: 'aguardando' | 'aberta'; criadaEm: number; pedidos: PedidoMesa[]; total: number }
+export type MesaPainel = { numero: number; comandas: ComandaPainel[] }
+
+export const listarMesas = () => chamar<MesaPainel[]>('/painel/mesas')
+
+export const agirNaComanda = (id: number, acao: 'liberar' | 'fechar') =>
+  chamar<{ total: number }>(`/painel/comandas/${id}`, { method: 'PATCH', body: JSON.stringify({ acao }) })
+
+export const fecharMesa = (numero: number) => chamar<{ total: number }>(`/painel/mesas/${numero}/fechar`, { method: 'POST' })
+
+export const agirNoPedidoMesa = (id: number, acao: 'avancar' | 'cancelar') =>
+  chamar<{ ok: true }>(`/painel/pedidos-mesa/${id}`, { method: 'PATCH', body: JSON.stringify({ acao }) })
+
+// Cadastro das mesas e QR Codes (só gerente, pelo dashboard)
+export type MesaCadastro = { numero: number; codigo: string; ativa: boolean }
+
+export const listarMesasCadastro = () => chamar<MesaCadastro[]>('/dashboard/mesas', {}, 'dashboard')
+
+export const criarMesas = (de: number, ate: number) =>
+  chamar<MesaCadastro[]>('/dashboard/mesas', { method: 'POST', body: JSON.stringify({ de, ate }) }, 'dashboard')
+
+export const trocarCodigoMesa = (numero: number) =>
+  chamar<MesaCadastro>(`/dashboard/mesas/${numero}/codigo`, { method: 'POST' }, 'dashboard')
+
+export const desativarMesa = (numero: number) =>
+  chamar<MesaCadastro>(`/dashboard/mesas/${numero}`, { method: 'DELETE' }, 'dashboard')
+
+// Endereço que vai no QR Code de cada mesa
+export const linkDaMesa = (m: MesaCadastro) => `${URL_CARDAPIO}/mesa/${m.numero}?c=${m.codigo}`
