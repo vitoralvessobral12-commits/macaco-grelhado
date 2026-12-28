@@ -4,7 +4,7 @@ const { Op } = require('sequelize')
 const router = express.Router()
 const sequelize = require('./../database')
 const { Mesa, Comanda, PedidoMesa, ItemCardapio } = require('./../models')
-const { autenticarLoja, autenticarGerente } = require('./../middlewares/autenticar')
+const { autenticarLoja, autenticarGerente, autenticarEquipe } = require('./../middlewares/autenticar')
 const { validar } = require('./../middlewares/validar')
 const { limiteComandas, limitePedidosMesa } = require('./../middlewares/limites')
 const {
@@ -123,8 +123,9 @@ router.post('/comandas/:id/pedidos', limitePedidosMesa, validar({ params: params
 
 // ---------- painel (garçom e cozinha) ----------
 
-// Mesas com comandas em aberto, cada uma com os pedidos e o total
-router.get('/painel/mesas', autenticarLoja, tratar(async (req, res) => {
+// Mesas com comandas em aberto, cada uma com os pedidos e o total.
+// O gerente também vê pelo dashboard (só leitura: liberar e fechar é pelo painel).
+router.get('/painel/mesas', autenticarEquipe, tratar(async (req, res) => {
     const comandas = await Comanda.findAll({
         where: { status: EM_ABERTO },
         include: [{ model: Mesa, as: 'mesa' }, { model: PedidoMesa, as: 'pedidos' }],
