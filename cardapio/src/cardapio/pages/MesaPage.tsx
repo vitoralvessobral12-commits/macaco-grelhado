@@ -3,11 +3,11 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Topo } from '../components/Topo'
 import { usePagina } from '../../ui'
-import { NaoEncontrada, abrirComanda, entrarNaComanda, guardarComanda, lerComanda, verComanda, verMesa } from '../comanda'
+import { NaoEncontrada, abrirComanda, guardarComanda, guardarEntrada, lerComanda, lerEntrada, pedirEntrada, verComanda, verEntrada, verMesa } from '../comanda'
 import type { MesaAberta, MinhaComanda } from '../comanda'
 
 // /mesa/12?c=<código>: aberta pelo QR Code colado na mesa.
-// O cliente entra numa comanda da mesa ou abre a dele, e depois pede pelo cardápio.
+// O cliente abre a comanda dele ou pede para entrar na de alguém com o PIN, e depois pede pelo cardápio.
 export default function MesaPage() {
   const { numero: param } = useParams()
   const [busca] = useSearchParams()
@@ -22,21 +22,23 @@ export default function MesaPage() {
   const [atual, setAtual] = useState<MinhaComanda | null>(null)
   const [nome, setNome] = useState('')
   const [ocupado, setOcupado] = useState(false)
-  const [escolhida, setEscolhida] = useState<number | null>(null) // comanda esperando o PIN
   const [pin, setPin] = useState('')
+  const [nomeConvidado, setNomeConvidado] = useState('')
+  const [espera, setEspera] = useState(lerEntrada) // pedido de entrada esperando resposta
 
   useEffect(() => {
     let ativo = true
     const carregar = async () => {
       if (!Number.isInteger(numero) || !/^[a-f0-9]{16}$/.test(codigo)) return setInvalida(true)
-      // Já está numa comanda desta mesa neste celular? Oferece continuar.
+      // Já está numa comanda neste celular (desta mesa ou de outra)? Oferece continuar.
       const salva = lerComanda()
-      if (salva && salva.mesa === numero) {
+      if (salva) {
         try {
           const c = await verComanda(salva)
-          if (ativo && c.status !== 'fechada') setAtual(salva)
-        } catch {
-          guardarComanda(null)
+          if (c.status === 'fechada') guardarComanda(null)
+          else if (ativo) setAtual(salva)
+        } catch (e) {
+          if (e instanceof NaoEncontrada) guardarComanda(null)
         }
       }
       try {
@@ -53,6 +55,38 @@ export default function MesaPage() {
       ativo = false
     }
   }, [numero, codigo])
+
+  // Esperando quem abriu a comanda responder
+  useEffect(() => {
+    if (!espera) return
+    let ativo = true
+    const encerrar = (aviso: string) => {
+      guardarEntrada(null)
+      setEspera(null)
+      setErro(aviso)
+    }
+    const consultar = async () => {
+      try {
+        const { situacao } = await verEntrada(espera)
+        if (!ativo || situacao === 'pendente') return
+        if (situacao === 'aceita') {
+          guardarEntrada(null)
+          guardarComanda(espera)
+          navigate('/cardapio', { replace: true })
+        } else {
+          encerrar(situacao === 'fechada' ? 'Essa comanda já foi fechada.' : `${espera.nome} não aceitou sua entrada.`)
+        }
+      } catch (e) {
+        if (ativo && e instanceof NaoEncontrada) encerrar('Esse pedido não vale mais. Digite o PIN de novo.')
+      }
+    }
+    consultar()
+    const t = setInterval(consultar, 4000)
+    return () => {
+      ativo = false
+      clearInterval(t)
+    }
+  }, [espera, navigate])
 
   const entrarCom = (c: { id: number; chave: string; nome: string; mesa: number }) => {
     guardarComanda({ id: c.id, chave: c.chave, nome: c.nome, mesa: c.mesa, codigo })
@@ -73,23 +107,20 @@ export default function MesaPage() {
     }
   }
 
-  const escolher = (id: number) => {
-    setEscolhida(escolhida === id ? null : id)
-    setPin('')
-    setErro('')
-  }
-
-  const entrar = async (e: FormEvent, id: number) => {
+  const pedirParaEntrar = async (e: FormEvent) => {
     e.preventDefault()
+    if (nomeConvidado.trim().length < 2) return setErro('Digite seu nome.')
     if (!/^\d{4}$/.test(pin)) return setErro('Digite o PIN de 4 números da comanda.')
     setOcupado(true)
     setErro('')
     try {
-      entrarCom(await entrarNaComanda(numero, codigo, id, pin))
+      const entrada = { ...(await pedirEntrada(numero, codigo, nomeConvidado.trim(), pin)), codigo }
+      guardarEntrada(entrada)
+      setEspera(entrada)
     } catch (e) {
-      setPin('')
       setErro((e as Error).message)
     } finally {
+      setPin('')
       setOcupado(false)
     }
   }
@@ -119,7 +150,7 @@ export default function MesaPage() {
         {atual && (
           <section className="bloco revelar">
             <h3>Você já está numa comanda</h3>
-            <p>Comanda de <b>{atual.nome}</b>.</p>
+            <p>Comanda de <b>{atual.nome}</b>, mesa {atual.mesa}. Para trocar, saia dela em “Ver minha comanda”.</p>
             <div className="mesa-acoes">
               <Link to="/cardapio" className="btn btn-primary">Continuar pedindo</Link>
               <Link to="/comanda" className="btn btn-ghost">Ver minha comanda</Link>
@@ -133,47 +164,20 @@ export default function MesaPage() {
           <p className="erro-envio" role="alert">A loja está fechada agora. Pedidos pela mesa das 17h15 às 22h.</p>
         )}
 
-        {mesa && mesa.aberta && (
-          <>
-            {mesa.comandas.length > 0 && (
-              <section className="bloco revelar">
-                <h3>Comandas desta mesa</h3>
-                <p className="mesa-dica">Vai pedir na mesma conta de alguém? Toque no nome e digite o PIN que aparece no celular dela.</p>
-                <ul className="mesa-comandas">
-                  {mesa.comandas.map((c) => (
-                    <li key={c.id}>
-                      <button type="button" className="mesa-comanda" disabled={ocupado} aria-expanded={escolhida === c.id} onClick={() => escolher(c.id)}>
-                        <span className="mesa-inicial" aria-hidden="true">{c.nome.trim()[0]?.toUpperCase()}</span>
-                        <span className="mesa-nome">
-                          <b>{c.nome}</b>
-                          <small>{c.status === 'aguardando' ? 'Esperando o garçom liberar' : 'Comanda aberta'}</small>
-                        </span>
-                        <span className="mesa-entrar">Entrar</span>
-                      </button>
-                      {escolhida === c.id && (
-                        <form className="mesa-pin" onSubmit={(e) => entrar(e, c.id)}>
-                          <input
-                            className="campo"
-                            aria-label={`PIN da comanda de ${c.nome}`}
-                            placeholder="PIN"
-                            inputMode="numeric"
-                            autoComplete="off"
-                            maxLength={4}
-                            autoFocus
-                            value={pin}
-                            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-                          />
-                          <button type="submit" className="btn btn-primary" disabled={ocupado || pin.length < 4}>Entrar</button>
-                        </form>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
+        {espera && !atual && (
+          <section className="bloco revelar" role="status">
+            <h3>Esperando {espera.nome} aceitar</h3>
+            <p>O pedido apareceu no celular de quem abriu a comanda. Assim que aceitar, o cardápio abre aqui.</p>
+            <div className="mesa-acoes">
+              <button type="button" className="btn btn-ghost" onClick={() => { guardarEntrada(null); setEspera(null) }}>Desistir</button>
+            </div>
+          </section>
+        )}
 
+        {mesa && mesa.aberta && !atual && !espera && (
+          <>
             <form className="bloco revelar" onSubmit={abrir}>
-              <h3>{mesa.comandas.length ? 'Ou abra a sua comanda' : 'Abra sua comanda'}</h3>
+              <h3>Abra sua comanda</h3>
               <label className="rotulo" htmlFor="nome-comanda">Seu nome (ou o nome do grupo)</label>
               <input
                 id="nome-comanda"
@@ -188,6 +192,35 @@ export default function MesaPage() {
                 {ocupado ? 'Abrindo…' : 'Abrir comanda'}
               </button>
               <p className="mesa-dica">O garçom confirma sua comanda no primeiro pedido. Depois, é só pedir.</p>
+            </form>
+
+            <form className="bloco revelar" onSubmit={pedirParaEntrar}>
+              <h3>Ou entre na comanda de alguém</h3>
+              <p className="mesa-dica">Peça o PIN para quem abriu a comanda. Vale também para comanda de outra mesa.</p>
+              <label className="rotulo" htmlFor="nome-convidado">Seu nome</label>
+              <input
+                id="nome-convidado"
+                className="campo"
+                placeholder="Ex.: Pedro"
+                value={nomeConvidado}
+                maxLength={40}
+                autoComplete="given-name"
+                onChange={(e) => setNomeConvidado(e.target.value)}
+              />
+              <label className="rotulo" htmlFor="pin-comanda">PIN da comanda</label>
+              <div className="mesa-pin">
+                <input
+                  id="pin-comanda"
+                  className="campo"
+                  placeholder="0000"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={4}
+                  value={pin}
+                  onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                />
+                <button type="submit" className="btn btn-primary" disabled={ocupado || pin.length < 4}>Pedir para entrar</button>
+              </div>
             </form>
           </>
         )}

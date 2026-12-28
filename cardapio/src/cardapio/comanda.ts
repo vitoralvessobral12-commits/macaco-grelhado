@@ -6,9 +6,13 @@ import type { ItemPedido } from './pedidos'
 // e pede pelo cardápio. A comanda fica guardada só neste celular (número + chave secreta).
 
 export type StatusComanda = 'aguardando' | 'aberta' | 'fechada'
-export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; total: number; etapa: number; cancelado?: boolean }
-export type Comanda = { id: number; nome: string; mesa: number; status: StatusComanda; pin: string; pedidos: PedidoMesa[]; total: number }
-export type MesaAberta = { numero: number; aberta: boolean; comandas: { id: number; nome: string; status: StatusComanda }[] }
+export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; total: number; etapa: number; cancelado?: boolean; por?: string; mesa?: number }
+// Quanto cada pessoa da comanda pediu
+export type Consumo = { nome: string; itens: number; total: number }
+export type Comanda = { id: number; nome: string; mesa: number; status: StatusComanda; pin?: string; pedidos: PedidoMesa[]; consumo: Consumo[]; total: number }
+export type MesaAberta = { numero: number; aberta: boolean }
+export type SituacaoEntrada = 'pendente' | 'aceita' | 'recusada' | 'fechada'
+export type PedidoEntrada = { id: number; nome: string; mesa: number }
 
 // O que fica no celular
 export type MinhaComanda = { id: number; chave: string; nome: string; mesa: number; codigo: string }
@@ -33,6 +37,27 @@ export function guardarComanda(c: MinhaComanda | null) {
     /* navegação anônima: vale só enquanto a página estiver aberta */
   }
   window.dispatchEvent(new Event(EVENTO))
+}
+
+// Pedido de entrada esperando resposta: guardado para continuar esperando se a página recarregar
+const CHAVE_ENTRADA = 'mg_entrada'
+
+export function lerEntrada(): MinhaComanda | null {
+  try {
+    const e = JSON.parse(localStorage.getItem(CHAVE_ENTRADA) || 'null')
+    return e && e.id && e.chave ? e : null
+  } catch {
+    return null
+  }
+}
+
+export function guardarEntrada(e: MinhaComanda | null) {
+  try {
+    if (e) localStorage.setItem(CHAVE_ENTRADA, JSON.stringify(e))
+    else localStorage.removeItem(CHAVE_ENTRADA)
+  } catch {
+    /* navegação anônima: vale só enquanto a página estiver aberta */
+  }
 }
 
 // Comanda ativa neste celular (atualiza quando entra ou sai de uma comanda)
@@ -71,8 +96,17 @@ export const verMesa = (numero: number, codigo: string) =>
 export const abrirComanda = (numero: number, codigo: string, nome: string) =>
   chamar<Comanda & { chave: string }>(`/mesas/${numero}/comandas`, { method: 'POST', body: JSON.stringify({ codigo, nome }) })
 
-export const entrarNaComanda = (numero: number, codigo: string, id: number, pin: string) =>
-  chamar<Comanda & { chave: string }>(`/mesas/${numero}/comandas/${id}/entrar`, { method: 'POST', body: JSON.stringify({ codigo, pin }) })
+// Pede para entrar na comanda dona do PIN, que pode ser de outra mesa
+export const pedirEntrada = (numero: number, codigo: string, nome: string, pin: string) =>
+  chamar<{ id: number; chave: string; nome: string; mesa: number }>(`/mesas/${numero}/entrar`, { method: 'POST', body: JSON.stringify({ codigo, nome, pin }) })
+
+export const verEntrada = (e: MinhaComanda) => chamar<{ situacao: SituacaoEntrada }>(`/comandas/${e.id}/entrada?chave=${e.chave}`)
+
+// Para quem abriu a comanda: quem está esperando para entrar, e a resposta
+export const verEntradas = (c: MinhaComanda) => chamar<{ dono: boolean; entradas: PedidoEntrada[] }>(`/comandas/${c.id}/entradas?chave=${c.chave}`)
+
+export const responderEntrada = (c: MinhaComanda, id: number, acao: 'aceitar' | 'recusar') =>
+  chamar<{ ok: true }>(`/comandas/${c.id}/entradas/${id}`, { method: 'PATCH', body: JSON.stringify({ chave: c.chave, acao }) })
 
 export const verComanda = (c: MinhaComanda) => chamar<Comanda>(`/comandas/${c.id}?chave=${c.chave}`)
 

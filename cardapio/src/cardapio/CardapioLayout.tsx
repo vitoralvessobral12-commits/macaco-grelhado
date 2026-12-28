@@ -4,6 +4,7 @@ import { CardapioProvider } from './context/CardapioContext'
 import { CarrinhoProvider } from './context/CarrinhoContext'
 import { ToastProvider } from './components/Toast'
 import { FaixaMesa } from './components/FaixaMesa'
+import { AvisoEntrada } from './components/AvisoEntrada'
 import { observarRevelar } from '../ui'
 import './cardapio.css'
 
@@ -35,6 +36,7 @@ export default function CardapioLayout() {
           <div className="cardapio-app" ref={raiz}>
             <FaixaMesa />
             <Outlet />
+            <AvisoEntrada />
           </div>
         </ToastProvider>
       </CarrinhoProvider>

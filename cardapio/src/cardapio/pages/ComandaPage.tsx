@@ -83,9 +83,9 @@ export default function ComandaPage() {
               </p>
             </section>
 
-            {!fechada && (
+            {!fechada && comanda.pin && (
               <p className="comanda-pin">
-                <span>PIN para um amigo pedir nesta conta</span>
+                <span>PIN para alguém pedir nesta conta. Você aprova a entrada aqui.</span>
                 <b className="display">{comanda.pin}</b>
               </p>
             )}
@@ -97,7 +97,7 @@ export default function ComandaPage() {
                 {comanda.pedidos.map((p, i) => (
                   <li key={p.id} className={`bloco revelar ${p.cancelado ? 'cancelado' : ''}`}>
                     <div className="comanda-cabeca">
-                      <b>Pedido {i + 1}</b>
+                      <b>Pedido {i + 1} · {p.por ?? comanda.nome}{p.por && p.mesa !== comanda.mesa && <small> (mesa {p.mesa})</small>}</b>
                       <span className={`etapa-mesa e${p.cancelado ? 'x' : p.etapa}`}>
                         {p.cancelado ? 'Cancelado' : comanda.status === 'aguardando' ? 'Aguardando' : ETAPA_MESA[p.etapa]}
                       </span>
@@ -113,6 +113,20 @@ export default function ComandaPage() {
                   </li>
                 ))}
               </ol>
+            )}
+
+            {comanda.consumo.length > 1 && (
+              <section className="bloco consumo">
+                <h3>Quanto cada um pediu</h3>
+                <ul>
+                  {comanda.consumo.map((p, i) => (
+                    <li key={i}>
+                      <span><b>{p.nome}</b><small>{p.itens} {p.itens === 1 ? 'item' : 'itens'}</small></span>
+                      <b>{brl(p.total)}</b>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             )}
 
             {validos.length > 0 && (
@@ -148,7 +162,7 @@ export default function ComandaPage() {
         onConfirmar={sair}
         onFechar={() => setSaindo(false)}
       >
-        <p>A comanda continua aberta para o garçom. Para voltar a ela, escaneie o QR Code da mesa e digite o PIN{comanda && <> <b>{comanda.pin}</b></>}.</p>
+        <p>A comanda continua aberta para o garçom. Para voltar a ela, escaneie o QR Code da mesa e digite o PIN{comanda?.pin && <> <b>{comanda.pin}</b></>}. {comanda?.pin ? 'O garçom libera sua volta.' : 'Quem abriu a comanda aceita de novo.'}</p>
       </Modal>
     </>
   )
