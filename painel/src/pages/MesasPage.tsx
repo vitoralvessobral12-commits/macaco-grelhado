@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { SessaoExpirada, agirNaComanda, agirNoPedidoMesa, brl, fecharMesa, listarMesas, sair } from '../api'
+import { SessaoExpirada, agirNaComanda, agirNoPedidoMesa, brl, chavesDasMesas, fecharMesa, listarMesas, sair, situacaoMesa, totalMesa } from '../api'
 import type { ComandaPainel, MesaPainel } from '../api'
 import { ModalConfirmar } from '../components/ModalConfirmar'
 import { desligarSom, liberarSom, somLiberado, tocarAlerta } from '../som'
@@ -27,19 +27,14 @@ export default function MesasPage() {
 
   const deslogar = useCallback(() => {
     sair()
-    navigate('/login', { replace: true })
+    navigate('/login', { replace: true, state: { voltarPara: '/mesas' } })
   }, [navigate])
 
   const atualizar = useCallback(async () => {
     try {
       const lista = await listarMesas()
       // Alerta: comanda nova esperando liberação ou pedido novo numa comanda
-      const chaves = new Set<string>()
-      for (const m of lista)
-        for (const c of m.comandas) {
-          chaves.add(`c${c.id}`)
-          for (const p of c.pedidos) chaves.add(`p${p.id}`)
-        }
+      const chaves = new Set(chavesDasMesas(lista))
       if (vistos.current && [...chaves].some((k) => !vistos.current!.has(k))) tocarAlerta()
       vistos.current = chaves
       setMesas(lista)
@@ -86,8 +81,6 @@ export default function MesasPage() {
     document.title = aguardando ? `(${aguardando}) Comanda nova! · Mesas` : 'Mesas · Macaco Grelhado'
   }, [aguardando])
 
-  const totalMesa = (m: MesaPainel) => m.comandas.reduce((s, c) => s + c.total, 0)
-
   return (
     <div className="painel">
       <header className="painel-topo">
@@ -119,16 +112,16 @@ export default function MesasPage() {
       ) : (
         <main className="mesas-grade">
           {mesas.map((m) => (
-            <section key={m.numero} className={`mesa-card ${m.comandas.some((c) => c.status === 'aguardando') ? 'esperando' : ''}`}>
-              <header className="mesa-card-topo">
+            // Fechada mostra só o resumo; um toque abre as comandas e outro fecha
+            <details key={m.numero} className={`mesa-card sanfona ${situacaoMesa(m).classe === 'atencao' ? 'esperando' : ''}`}>
+              <summary className="mesa-card-topo">
                 <h2 className="display">Mesa {m.numero}</h2>
+                <span className="mesa-resumo">
+                  <b className={`mesa-situacao ${situacaoMesa(m).classe}`}>{situacaoMesa(m).texto}</b>
+                  <small>{m.comandas.map((c) => c.nome).join(', ')}</small>
+                </span>
                 <span className="mesa-total">{brl(totalMesa(m))}</span>
-                {m.comandas.length > 1 && (
-                  <button type="button" className="btn btn-ghost btn-sm" disabled={ocupado === `m${m.numero}`} onClick={() => setFechando({ tipo: 'mesa', mesa: m })}>
-                    Fechar mesa
-                  </button>
-                )}
-              </header>
+              </summary>
 
               {m.comandas.map((c) => (
                 <article key={c.id} className={`comanda ${c.status}`}>
@@ -180,7 +173,12 @@ export default function MesasPage() {
                   )}
                 </article>
               ))}
-            </section>
+              {m.comandas.length > 1 && (
+                <button type="button" className="btn btn-ghost btn-sm" disabled={ocupado === `m${m.numero}`} onClick={() => setFechando({ tipo: 'mesa', mesa: m })}>
+                  Fechar mesa toda · {brl(totalMesa(m))}
+                </button>
+              )}
+            </details>
           ))}
         </main>
       )}

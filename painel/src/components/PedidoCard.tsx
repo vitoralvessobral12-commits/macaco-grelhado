@@ -42,19 +42,23 @@ export function PedidoCard({ pedido: p, agora, ocupado, onAcao, onRecusar }: Pro
   const qtdItens = p.itens.reduce((soma, i) => soma + i.qtd, 0)
 
   return (
-    <article className={`pedido-card ${s.classe}`}>
-      <header>
-        <div>
+    // Fechado mostra só o resumo; um toque abre os detalhes e outro fecha
+    <details className={`pedido-card sanfona ${s.classe}`}>
+      <summary>
+        <div className="pedido-linha">
           <span className="pedido-id display">#{p.id}</span>
           <span className={`selo ${s.classe}`}>{s.texto}</span>
         </div>
         <span className="pedido-hora" title={`Feito às ${hora}`}>
           {hora} · {tempoDesde(agora - p.criadoEm)}
         </span>
-      </header>
+        <span className="pedido-resumo">
+          <b>{p.cliente.nome}</b> · {p.tipo === 'entrega' ? p.bairro : 'Retirada'} · {qtdItens} {qtdItens > 1 ? 'itens' : 'item'}
+        </span>
+        <b className="pedido-resumo-total">{brl(p.total)}</b>
+      </summary>
 
       <div className="pedido-cliente">
-        <b>{p.cliente.nome}</b>
         {p.cliente.telefone ? (
           <a href={whats} target="_blank" rel="noopener">{p.cliente.telefone}</a>
         ) : (
@@ -114,6 +118,6 @@ export function PedidoCard({ pedido: p, agora, ocupado, onAcao, onRecusar }: Pro
           )}
         </div>
       )}
-    </article>
+    </details>
   )
 }

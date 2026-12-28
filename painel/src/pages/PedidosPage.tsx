@@ -9,6 +9,19 @@ import { desligarSom, liberarSom, somLiberado, tocarAlerta } from '../som'
 
 const INTERVALO_MS = 2000
 
+// Quais categorias ficam abertas. Começa só com "Novos"; depois lembra a escolha neste aparelho.
+type Categoria = 'novos' | 'andamento' | 'finalizados'
+const CHAVE_CATEGORIAS = 'mg_painel_categorias'
+const PADRAO: Record<Categoria, boolean> = { novos: true, andamento: false, finalizados: false }
+
+function categoriasSalvas(): Record<Categoria, boolean> {
+  try {
+    return { ...PADRAO, ...JSON.parse(localStorage.getItem(CHAVE_CATEGORIAS) || '{}') }
+  } catch {
+    return PADRAO
+  }
+}
+
 // "/": pedidos da loja, atualizados a cada 2 segundos.
 export default function PedidosPage() {
   const navigate = useNavigate()
@@ -20,6 +33,7 @@ export default function PedidosPage() {
   const [agora, setAgora] = useState(Date.now)
   const [som, setSom] = useState(somLiberado)
   const vistos = useRef<Set<string> | null>(null)
+  const [categorias, setCategorias] = useState(categoriasSalvas)
   const [conta] = useState(() => lerConta('painel'))
   const [minhaSenha, setMinhaSenha] = useState(false)
 
@@ -96,11 +110,24 @@ export default function PedidosPage() {
   const andamento = pedidos?.filter((p) => !p.recusado && p.etapa > 0 && p.etapa < 3) ?? []
   const finalizados = (pedidos?.filter((p) => p.recusado || p.etapa >= 3) ?? []).slice(0, 20)
 
-  const coluna = (titulo: string, lista: Pedido[], vazio: string, classe = '') => (
-    <section className={`coluna ${classe}`}>
-      <h2 className="display">
-        {titulo} <span className="contador">{lista.length}</span>
-      </h2>
+  const guardarCategoria = (id: Categoria, aberta: boolean) => {
+    if (categorias[id] === aberta) return
+    const novas = { ...categorias, [id]: aberta }
+    setCategorias(novas)
+    try {
+      localStorage.setItem(CHAVE_CATEGORIAS, JSON.stringify(novas))
+    } catch {
+      /* sem armazenamento */
+    }
+  }
+
+  const coluna = (id: Categoria, titulo: string, lista: Pedido[], vazio: string) => (
+    <details className={`coluna sanfona ${id}`} open={categorias[id]} onToggle={(e) => guardarCategoria(id, e.currentTarget.open)}>
+      <summary>
+        <h2 className="display">
+          {titulo} <span className="contador">{lista.length}</span>
+        </h2>
+      </summary>
       {lista.length === 0 ? (
         <p className="coluna-vazia">{vazio}</p>
       ) : (
@@ -115,7 +142,7 @@ export default function PedidosPage() {
           />
         ))
       )}
-    </section>
+    </details>
   )
 
   return (
@@ -153,9 +180,9 @@ export default function PedidosPage() {
         <p className="carregando">{semConexao ? 'Sem conexão com o servidor. Tentando de novo…' : 'Carregando pedidos…'}</p>
       ) : (
         <main className="colunas">
-          {coluna('Novos', novos, 'Nenhum pedido esperando. Os novos aparecem aqui com um alerta sonoro.', 'novos')}
-          {coluna('Em andamento', andamento, 'Pedidos aceitos aparecem aqui.')}
-          {coluna('Finalizados', finalizados, 'Entregues, retirados e recusados.')}
+          {coluna('novos', 'Novos', novos, 'Nenhum pedido esperando. Os novos aparecem aqui com um alerta sonoro.')}
+          {coluna('andamento', 'Em andamento', andamento, 'Pedidos aceitos aparecem aqui.')}
+          {coluna('finalizados', 'Finalizados', finalizados, 'Entregues, retirados e recusados.')}
         </main>
       )}
 

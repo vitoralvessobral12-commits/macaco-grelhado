@@ -181,7 +181,24 @@ export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; to
 export type ComandaPainel = { id: number; nome: string; status: 'aguardando' | 'aberta'; criadaEm: number; pedidos: PedidoMesa[]; total: number }
 export type MesaPainel = { numero: number; comandas: ComandaPainel[] }
 
-export const listarMesas = () => chamar<MesaPainel[]>('/painel/mesas')
+export const listarMesas = (acesso: Acesso = 'painel') => chamar<MesaPainel[]>('/painel/mesas', {}, acesso)
+
+// Resumo da mesa numa linha: o que o garçom precisa fazer primeiro
+export function situacaoMesa(m: MesaPainel): { texto: string; classe: 'atencao' | 'grelha' | 'ok' } {
+  const esperando = m.comandas.filter((c) => c.status === 'aguardando').length
+  if (esperando) return { texto: esperando > 1 ? `${esperando} comandas para liberar` : 'Comanda para liberar', classe: 'atencao' }
+  const pedidos = m.comandas.flatMap((c) => c.pedidos).filter((p) => !p.cancelado)
+  const novos = pedidos.filter((p) => p.etapa === 0).length
+  if (novos) return { texto: novos > 1 ? `${novos} pedidos novos` : '1 pedido novo', classe: 'atencao' }
+  if (pedidos.some((p) => p.etapa === 1)) return { texto: 'Na grelha', classe: 'grelha' }
+  return { texto: pedidos.length ? 'Tudo servido' : 'Sem pedidos', classe: 'ok' }
+}
+
+export const totalMesa = (m: MesaPainel) => m.comandas.reduce((s, c) => s + c.total, 0)
+
+// Tudo o que já chegou das mesas: serve para saber quando tocar o alerta
+export const chavesDasMesas = (mesas: MesaPainel[]) =>
+  mesas.flatMap((m) => m.comandas.flatMap((c) => [`c${c.id}`, ...c.pedidos.map((p) => `p${p.id}`)]))
 
 export const agirNaComanda = (id: number, acao: 'liberar' | 'fechar') =>
   chamar<{ total: number }>(`/painel/comandas/${id}`, { method: 'PATCH', body: JSON.stringify({ acao }) })
