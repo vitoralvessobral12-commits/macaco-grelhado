@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { SessaoExpirada, agirNaComanda, agirNoPedidoMesa, brl, chavesDasMesas, fecharMesa, listarMesas, sair, situacaoMesa, totalMesa } from '../api'
+import { SessaoExpirada, agirNaComanda, agirNoPedidoMesa, brl, chavesDasMesas, fecharMesa, listarMesas, responderEntrada, sair, situacaoMesa, totalMesa } from '../api'
 import type { ComandaPainel, MesaPainel } from '../api'
 import { ModalConfirmar } from '../components/ModalConfirmar'
 import { desligarSom, liberarSom, somLiberado, tocarAlerta } from '../som'
@@ -139,9 +139,18 @@ export default function MesasPage() {
                     )}
                   </div>
 
+                  {c.entradas.map((e) => (
+                    <div key={e.id} className="comanda-entrada">
+                      <span><b>{e.nome}</b> (mesa {e.mesa}) quer entrar. Quem abriu a comanda aprova no celular.</span>
+                      <button type="button" className="btn btn-ghost btn-sm" disabled={ocupado === `e${e.id}`} onClick={() => fazer(`e${e.id}`, () => responderEntrada(e.id, 'aceitar'))}>Aceitar</button>
+                      <button type="button" className="link-cancelar" disabled={ocupado === `e${e.id}`} onClick={() => fazer(`e${e.id}`, () => responderEntrada(e.id, 'recusar'))}>Recusar</button>
+                    </div>
+                  ))}
+
                   {c.pedidos.length === 0 && <p className="comanda-sem">Ainda sem pedidos.</p>}
                   {c.pedidos.map((p) => (
                     <div key={p.id} className={`pm ${p.cancelado ? 'cancelado' : `e${p.etapa}`}`}>
+                      {p.por && <p className="pm-quem">{p.por}{p.mesa !== m.numero && <b> · entregar na mesa {p.mesa}</b>}</p>}
                       <ul>
                         {p.itens.map((it, i) => (
                           <li key={i}>
@@ -165,6 +174,12 @@ export default function MesasPage() {
                       </div>
                     </div>
                   ))}
+
+                  {c.consumo.length > 1 && (
+                    <ul className="fechar-lista">
+                      {c.consumo.map((p, i) => <li key={i}><span>{p.nome} · {p.itens} {p.itens === 1 ? 'item' : 'itens'}</span><span>{brl(p.total)}</span></li>)}
+                    </ul>
+                  )}
 
                   {c.status === 'aberta' && (
                     <button type="button" className="btn btn-ghost btn-sm comanda-fechar" disabled={ocupado === `f${c.id}`} onClick={() => setFechando({ tipo: 'comanda', comanda: c, mesa: m.numero })}>
@@ -203,6 +218,7 @@ export default function MesasPage() {
             </>
           ) : (
             <ul className="fechar-lista">
+              {fechando.comanda.consumo.length > 1 && fechando.comanda.consumo.map((p, i) => <li key={i}><span>{p.nome}</span><span>{brl(p.total)}</span></li>)}
               <li className="fechar-total"><span>Mesa {fechando.mesa} · {fechando.comanda.nome}</span><span>{brl(fechando.comanda.total)}</span></li>
             </ul>
           )}

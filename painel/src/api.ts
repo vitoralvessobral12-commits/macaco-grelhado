@@ -177,8 +177,8 @@ export const enderecoFoto = (foto?: string) => (!foto ? '' : foto.startsWith('/'
 export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 
 // ---------- Mesas (comanda pelo QR Code da mesa) ----------
-export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; total: number; etapa: number; cancelado?: boolean }
-export type ComandaPainel = { id: number; nome: string; status: 'aguardando' | 'aberta'; pin: string; criadaEm: number; pedidos: PedidoMesa[]; total: number }
+export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; total: number; etapa: number; cancelado?: boolean; por?: string; mesa?: number }
+export type ComandaPainel = { id: number; nome: string; status: 'aguardando' | 'aberta'; pin: string; criadaEm: number; entradas: { id: number; nome: string; mesa: number }[]; pedidos: PedidoMesa[]; consumo: { nome: string; itens: number; total: number }[]; total: number }
 export type MesaPainel = { numero: number; comandas: ComandaPainel[] }
 
 export const listarMesas = (acesso: Acesso = 'painel') => chamar<MesaPainel[]>('/painel/mesas', {}, acesso)
@@ -202,6 +202,9 @@ export const chavesDasMesas = (mesas: MesaPainel[]) =>
 
 export const agirNaComanda = (id: number, acao: 'liberar' | 'fechar') =>
   chamar<{ total: number }>(`/painel/comandas/${id}`, { method: 'PATCH', body: JSON.stringify({ acao }) })
+
+export const responderEntrada = (id: number, acao: 'aceitar' | 'recusar') =>
+  chamar<{ ok: true }>(`/painel/entradas/${id}`, { method: 'PATCH', body: JSON.stringify({ acao }) })
 
 export const fecharMesa = (numero: number) => chamar<{ total: number }>(`/painel/mesas/${numero}/fechar`, { method: 'POST' })
 

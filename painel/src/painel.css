@@ -134,6 +134,10 @@ details.sanfona { display: block; }
 .comanda-total { font-weight: 800; }
 .comanda-sem { color: #7d6e57; font-size: .86rem; }
 .pm { border-top: 1px dashed var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.comanda-entrada { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1px dashed var(--yellow); border-radius: 12px; font-size: .9rem; }
+.comanda-entrada span { flex: 1 1 180px; min-width: 0; overflow-wrap: anywhere; }
+.pm-quem { font-size: .85rem; color: var(--muted); overflow-wrap: anywhere; }
+.pm-quem b { color: var(--yellow); }
 .pm ul { list-style: none; display: flex; flex-direction: column; gap: 3px; font-size: .95rem; }
 .pm em { color: #ffb07a; font-size: .86rem; }
 .pm.cancelado { opacity: .5; }
