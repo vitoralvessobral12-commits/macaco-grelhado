@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { SessaoExpirada, executarAcao, lerConta, listarPedidos, sair } from '../api'
-import type { Acao, Pedido } from '../api'
+import { SessaoExpirada, chavesDasMesas, executarAcao, lerConta, listarMesas, listarPedidos, sair, situacaoMesa } from '../api'
+import type { Acao, MesaPainel, Pedido } from '../api'
 import { PedidoCard } from '../components/PedidoCard'
 import { ModalRecusa } from '../components/ModalRecusa'
 import { ModalSenha } from '../components/ModalSenha'
@@ -33,6 +33,8 @@ export default function PedidosPage() {
   const [agora, setAgora] = useState(Date.now)
   const [som, setSom] = useState(somLiberado)
   const vistos = useRef<Set<string> | null>(null)
+  const [mesas, setMesas] = useState<MesaPainel[]>([])
+  const mesasVistas = useRef<Set<string> | null>(null)
   const [categorias, setCategorias] = useState(categoriasSalvas)
   const [conta] = useState(() => lerConta('painel'))
   const [minhaSenha, setMinhaSenha] = useState(false)
@@ -74,6 +76,31 @@ export default function PedidosPage() {
       clearInterval(t)
     }
   }, [tratarErro])
+
+  // Mesas: avisa aqui também, para a comanda não passar despercebida em quem está olhando o delivery.
+  useEffect(() => {
+    let ativo = true
+    const atualizar = async () => {
+      try {
+        const lista = await listarMesas()
+        if (!ativo) return
+        const chaves = new Set(chavesDasMesas(lista))
+        if (mesasVistas.current && [...chaves].some((k) => !mesasVistas.current!.has(k))) tocarAlerta()
+        mesasVistas.current = chaves
+        setMesas(lista)
+      } catch (e) {
+        // Falha só nas mesas não derruba a tela de pedidos
+        if (ativo && e instanceof SessaoExpirada) deslogar()
+      }
+    }
+    atualizar()
+    const t = setInterval(atualizar, 3000)
+    return () => {
+      ativo = false
+      clearInterval(t)
+    }
+  }, [deslogar])
+  const mesasAtencao = mesas.filter((m) => situacaoMesa(m).classe === 'atencao')
 
   // Mostra a quantidade de pedidos novos no título da aba.
   const novos = pedidos?.filter((p) => p.etapa === 0 && !p.recusado) ?? []
@@ -164,7 +191,7 @@ export default function PedidosPage() {
           ) : (
             <button type="button" className="btn btn-primary btn-sm" onClick={ativarSom}>🔕 Ativar som</button>
           )}
-          <Link to="/mesas" className="btn btn-primary btn-sm">Mesas</Link>
+          <Link to="/mesas" className="btn btn-primary btn-sm">Mesas{mesas.length > 0 && ` (${mesas.length})`}</Link>
           <Link to="/cardapio" className="btn btn-ghost btn-sm">🍔 Cardápio</Link>
           <Link to="/dashboard" className="btn btn-ghost btn-sm" title="Pede o login do gerente">📊 Ver dashboard</Link>
           <button type="button" className="btn btn-ghost btn-sm" onClick={() => setMinhaSenha(true)}>🔑 Minha senha</button>
@@ -174,6 +201,13 @@ export default function PedidosPage() {
 
       {erroAcao && (
         <p className="aviso-erro" role="alert" onClick={() => setErroAcao(null)}>⚠️ {erroAcao}</p>
+      )}
+
+      {mesasAtencao.length > 0 && (
+        <Link to="/mesas" className="aviso-mesas" role="status">
+          <span>{mesasAtencao.map((m) => <span key={m.numero}><b>Mesa {m.numero}:</b> {situacaoMesa(m).texto.toLowerCase()}</span>)}</span>
+          <b>Ver mesas</b>
+        </Link>
       )}
 
       {pedidos === null ? (

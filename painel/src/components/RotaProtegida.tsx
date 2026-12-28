@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { lerToken } from '../api'
 import type { Acesso } from '../api'
 
-// Sem login, manda para a tela de login daquele acesso.
+// Sem login, manda para a tela de login daquele acesso e, depois de entrar, volta para a tela pedida.
 export function RotaProtegida({ children, acesso = 'painel' }: { children: ReactNode; acesso?: Acesso }) {
-  if (!lerToken(acesso)) return <Navigate to={acesso === 'dashboard' ? '/dashboard/login' : '/login'} replace />
+  const { pathname } = useLocation()
+  if (!lerToken(acesso)) return <Navigate to={acesso === 'dashboard' ? '/dashboard/login' : '/login'} state={{ voltarPara: pathname }} replace />
   return children
 }

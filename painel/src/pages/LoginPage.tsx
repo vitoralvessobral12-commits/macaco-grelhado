@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { entrar, lerToken } from '../api'
 import type { Acesso } from '../api'
 import { liberarSom } from '../som'
@@ -18,8 +18,10 @@ export default function LoginPage({ acesso = 'painel' }: { acesso?: Acesso }) {
   const [erro, setErro] = useState<string | null>(null)
   const [entrando, setEntrando] = useState(false)
   const tela = TELAS[acesso]
+  // Quem abriu direto uma tela (ex.: /mesas) volta para ela depois de entrar
+  const destino = (useLocation().state as { voltarPara?: string } | null)?.voltarPara ?? tela.destino
 
-  if (lerToken(acesso)) return <Navigate to={tela.destino} replace />
+  if (lerToken(acesso)) return <Navigate to={destino} replace />
 
   const enviar = async (e: FormEvent) => {
     e.preventDefault()
@@ -28,7 +30,7 @@ export default function LoginPage({ acesso = 'painel' }: { acesso?: Acesso }) {
     if (acesso === 'painel') liberarSom() // aproveita o clique para liberar o alerta sonoro
     try {
       await entrar(usuario.trim().toLowerCase(), senha, acesso)
-      navigate(tela.destino, { replace: true })
+      navigate(destino, { replace: true })
     } catch (err) {
       setErro((err as Error).message)
       setEntrando(false)

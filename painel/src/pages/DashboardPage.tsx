@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { SessaoExpirada, brl, pedidosDoPeriodo, sair } from '../api'
 import type { Pedido } from '../api'
+import { MesasAbertas } from '../components/MesasAbertas'
 import { GraficoBarras } from '../components/GraficoBarras'
 import { FILTROS, calcularPeriodo, paraISO, periodoAnterior, resumir, variacao } from '../dashboard'
 import type { Filtro } from '../dashboard'
@@ -158,6 +159,8 @@ export default function DashboardPage() {
             {gerando ? 'Gerando planilha…' : '📥 Baixar planilha (Excel)'}
           </button>
         </div>
+
+        <MesasAbertas onExpirou={deslogar} />
 
         {temDemo && <p className="dash-aviso">🧪 Inclui vendas de demonstração geradas para a apresentação.</p>}
         {erro && <p className="aviso-erro" role="alert">⚠️ {erro}</p>}
