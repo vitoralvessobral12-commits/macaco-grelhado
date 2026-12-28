@@ -148,7 +148,9 @@ const paramsMesa = z.object({
 const paramsComanda = z.object({
     id: z.string().regex(/^\d{1,9}$/, 'Comanda não encontrada').transform(Number)
 })
-const paramsMesaComanda = paramsMesa.extend(paramsComanda.shape)
+const paramsEntrada = paramsComanda.extend({
+    entradaId: z.string().regex(/^\d{1,9}$/, 'Pedido de entrada não encontrado').transform(Number)
+})
 
 // Código secreto do QR Code da mesa e chave secreta da comanda (guardada no celular)
 const codigoMesa = z.string({ error: 'Mesa não encontrada' }).regex(/^[a-f0-9]{16}$/, 'Mesa não encontrada')
@@ -163,6 +165,7 @@ const abrirComanda = z.object({
 })
 const entrarComanda = z.object({
     codigo: codigoMesa,
+    nome: texto(40, 'Nome muito longo (até 40 letras)').min(2, 'Informe seu nome'),
     pin: z.string({ error: 'Digite o PIN de 4 números da comanda' }).regex(/^\d{4}$/, 'Digite o PIN de 4 números da comanda')
 })
 
@@ -183,6 +186,8 @@ const pedidoNaMesa = z.object({
 })
 
 const acaoComanda = z.object({ acao: z.enum(['liberar', 'fechar'], { error: 'Ação inválida' }) })
+const acaoEntrada = z.object({ acao: z.enum(['aceitar', 'recusar'], { error: 'Ação inválida' }) })
+const respostaEntrada = acaoEntrada.extend({ chave: chaveComanda })
 const acaoPedidoMesa = z.object({ acao: z.enum(['avancar', 'cancelar'], { error: 'Ação inválida' }) })
 const novasMesas = z
     .object({
@@ -196,6 +201,6 @@ module.exports = {
     paramsPedido, queryAcompanhar, queryPeriodo, login, acaoPedido, novoPedido, consultaFrete,
     paramsItem, itemCardapio, MAX_DESTAQUES,
     paramsUsuario, novoUsuario, alterarUsuario, trocarSenha, queryRegistros,
-    paramsMesa, paramsComanda, paramsMesaComanda, queryMesa, queryComanda, abrirComanda, entrarComanda,
-    pedidoNaMesa, acaoComanda, acaoPedidoMesa, novasMesas
+    paramsMesa, paramsComanda, paramsEntrada, queryMesa, queryComanda, abrirComanda, entrarComanda,
+    pedidoNaMesa, acaoComanda, acaoEntrada, respostaEntrada, acaoPedidoMesa, novasMesas
 }

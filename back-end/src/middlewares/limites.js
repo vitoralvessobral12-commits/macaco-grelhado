@@ -95,15 +95,16 @@ const limiteComandas = rateLimit({
     message: resposta('Muitas tentativas nesta mesa. Chame o garçom.')
 })
 
-// PIN para entrar na comanda de alguém: 5 erros por comanda a cada 15 min (são 10 mil combinações).
-// Só trava a entrada de gente nova; quem já está na comanda continua pedindo.
+// PIN para entrar na comanda de alguém: 10 erros por mesa a cada 15 min (são 10 mil combinações,
+// e acertar só envia o pedido: quem abriu a comanda ainda precisa aceitar).
+// Só trava a entrada de gente nova; quem já está numa comanda continua pedindo.
 const limitePin = rateLimit({
     store: new LimiteNoBanco('pin-comanda'),
     passOnStoreError: true,
     windowMs: QUINZE_MIN,
-    limit: 5,
+    limit: 10,
     skipSuccessfulRequests: true,
-    keyGenerator: (req) => `pin:${req.comanda.id}`,
+    keyGenerator: (req) => `pin-mesa:${req.mesa.id}`,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: resposta('Muitos PINs errados. Espere 15 minutos ou abra a sua comanda.')
