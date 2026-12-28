@@ -31,7 +31,12 @@ export const HORARIO = {
 }
 
 // "Aberto agora" ou "Fechado · abre ..." a partir da hora do aparelho.
+// Fase de testes: true = aceita pedidos a qualquer hora. Para voltar ao horário normal, troque para false
+// aqui, no outro site e em back-end/src/horario.js.
+const SEMPRE_ABERTA: boolean = true
+
 export function situacaoLoja(agora = new Date()) {
+  if (SEMPRE_ABERTA) return { aberta: true, texto: 'Aberto agora' }
   const minutos = agora.getHours() * 60 + agora.getMinutes()
   const abre = HORARIO.abre.h * 60 + HORARIO.abre.min
   const fecha = HORARIO.fecha.h * 60 + HORARIO.fecha.min
