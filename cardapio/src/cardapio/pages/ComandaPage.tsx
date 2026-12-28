@@ -83,6 +83,13 @@ export default function ComandaPage() {
               </p>
             </section>
 
+            {!fechada && (
+              <p className="comanda-pin">
+                <span>PIN para um amigo pedir nesta conta</span>
+                <b className="display">{comanda.pin}</b>
+              </p>
+            )}
+
             {comanda.pedidos.length === 0 ? (
               <p className="comanda-vazia">Nenhum pedido ainda. Escolha no cardápio e envie para a mesa.</p>
             ) : (
@@ -141,7 +148,7 @@ export default function ComandaPage() {
         onConfirmar={sair}
         onFechar={() => setSaindo(false)}
       >
-        <p>A comanda continua aberta para o garçom. Para voltar a ela, escaneie o QR Code da mesa e entre de novo.</p>
+        <p>A comanda continua aberta para o garçom. Para voltar a ela, escaneie o QR Code da mesa e digite o PIN{comanda && <> <b>{comanda.pin}</b></>}.</p>
       </Modal>
     </>
   )

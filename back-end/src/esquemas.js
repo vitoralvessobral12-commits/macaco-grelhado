@@ -161,7 +161,10 @@ const abrirComanda = z.object({
     codigo: codigoMesa,
     nome: texto(40, 'Nome muito longo (até 40 letras)').min(2, 'Informe seu nome')
 })
-const entrarComanda = z.object({ codigo: codigoMesa })
+const entrarComanda = z.object({
+    codigo: codigoMesa,
+    pin: z.string({ error: 'Digite o PIN de 4 números da comanda' }).regex(/^\d{4}$/, 'Digite o PIN de 4 números da comanda')
+})
 
 // Na mesa, o servidor busca nome e preço no cardápio: o navegador manda só o item e a quantidade
 const pedidoNaMesa = z.object({

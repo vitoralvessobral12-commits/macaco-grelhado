@@ -68,16 +68,32 @@ const limiteFrete = rateLimit({
 
 // Mesas: no salão, todos os clientes usam o mesmo Wi-Fi (mesmo IP). Por isso o limite
 // conta por mesa e por comanda, e não por IP (senão um sábado cheio bloquearia a loja).
-// Abrir ou entrar em comanda: até 30 por mesa a cada 15 min.
+// Estes limites rodam DEPOIS de conferir o código do QR ou a chave da comanda: quem não tem
+// o código não consegue gastar o limite e travar a mesa dos outros.
+// Abrir comanda: até 30 por mesa a cada 15 min.
 const limiteComandas = rateLimit({
     store: new LimiteNoBanco('comandas'),
     passOnStoreError: true,
     windowMs: QUINZE_MIN,
     limit: 30,
-    keyGenerator: (req) => `mesa:${String(req.params.numero).slice(0, 4)}`,
+    keyGenerator: (req) => `mesa:${req.mesa.id}`,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: resposta('Muitas tentativas nesta mesa. Chame o garçom.')
+})
+
+// PIN para entrar na comanda de alguém: 5 erros por comanda a cada 15 min (são 10 mil combinações).
+// Só trava a entrada de gente nova; quem já está na comanda continua pedindo.
+const limitePin = rateLimit({
+    store: new LimiteNoBanco('pin-comanda'),
+    passOnStoreError: true,
+    windowMs: QUINZE_MIN,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    keyGenerator: (req) => `pin:${req.comanda.id}`,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: resposta('Muitos PINs errados. Espere 15 minutos ou abra a sua comanda.')
 })
 
 // Pedidos pela comanda: até 20 envios por comanda a cada 15 min
@@ -86,10 +102,10 @@ const limitePedidosMesa = rateLimit({
     passOnStoreError: true,
     windowMs: QUINZE_MIN,
     limit: 20,
-    keyGenerator: (req) => `comanda:${String(req.params.id).slice(0, 10)}`,
+    keyGenerator: (req) => `comanda:${req.comanda.id}`,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: resposta('Muitos pedidos seguidos nesta comanda. Chame o garçom.')
 })
 
-module.exports = { limiteComandas, limitePedidosMesa, limiteFrete, limiteGeral, limiteLoginPainel, limiteLoginDashboard, limitePedidos, limiteExclusao }
+module.exports = { limiteComandas, limitePin, limitePedidosMesa, limiteFrete, limiteGeral, limiteLoginPainel, limiteLoginDashboard, limitePedidos, limiteExclusao }

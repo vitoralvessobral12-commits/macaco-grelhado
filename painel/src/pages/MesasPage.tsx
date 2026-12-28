@@ -128,7 +128,7 @@ export default function MesasPage() {
                   <div className="comanda-topo">
                     <div>
                       <b>{c.nome}</b>
-                      <small>{c.status === 'aguardando' ? 'Esperando liberação' : 'Aberta'} · há {minutos(c.criadaEm, agora)} min</small>
+                      <small>{c.status === 'aguardando' ? 'Esperando liberação' : 'Aberta'} · há {minutos(c.criadaEm, agora)} min · PIN {c.pin}</small>
                     </div>
                     {c.status === 'aguardando' ? (
                       <button type="button" className="btn btn-primary btn-sm" disabled={ocupado === `l${c.id}`} onClick={() => fazer(`l${c.id}`, () => agirNaComanda(c.id, 'liberar'))}>

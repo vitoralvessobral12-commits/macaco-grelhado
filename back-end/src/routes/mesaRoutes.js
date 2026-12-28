@@ -6,12 +6,12 @@ const sequelize = require('./../database')
 const { Mesa, Comanda, PedidoMesa, ItemCardapio } = require('./../models')
 const { autenticarLoja, autenticarGerente, autenticarEquipe } = require('./../middlewares/autenticar')
 const { validar } = require('./../middlewares/validar')
-const { limiteComandas, limitePedidosMesa } = require('./../middlewares/limites')
+const { limiteComandas, limitePin, limitePedidosMesa } = require('./../middlewares/limites')
 const {
     paramsMesa, paramsComanda, paramsMesaComanda, queryMesa, queryComanda, abrirComanda, entrarComanda,
     pedidoNaMesa, acaoComanda, acaoPedidoMesa, novasMesas
 } = require('./../esquemas')
-const { iguais, novaChave } = require('./../seguranca')
+const { iguais, novaChave, pinDaChave } = require('./../seguranca')
 const { ErroApi, tratar } = require('./../tratar')
 const { registrar } = require('./../contas')
 const { lojaAberta } = require('./../horario')
@@ -38,6 +38,21 @@ async function comandaDaChave(id, chave) {
     return comanda
 }
 
+// Conferem o código do QR e a chave ANTES dos limites de uso (ver limites.js)
+const conferirMesa = tratar(async (req, res, next) => {
+    req.mesa = await mesaDoQr(req.validado.params.numero, req.validado.body.codigo)
+    next()
+})
+const conferirComandaDaMesa = tratar(async (req, res, next) => {
+    req.comanda = await Comanda.findOne({ where: { id: req.validado.params.id, mesaId: req.mesa.id, status: EM_ABERTO } })
+    if (!req.comanda) throw new ErroApi(404, 'Essa comanda já foi fechada. Abra uma nova.')
+    next()
+})
+const conferirChave = tratar(async (req, res, next) => {
+    req.comanda = await comandaDaChave(req.validado.params.id, req.validado.body.chave)
+    next()
+})
+
 const totalDe = (pedidos) => centavos(pedidos.filter((p) => !p.cancelado).reduce((s, p) => s + Number(p.total), 0))
 
 const pedidoParaApi = (p) => ({
@@ -57,6 +72,7 @@ async function comandaParaCliente(comanda) {
         nome: comanda.nome,
         mesa: comanda.mesa.numero,
         status: comanda.status,
+        pin: pinDaChave(comanda.chave),
         pedidos: pedidos.map(pedidoParaApi),
         total: totalDe(pedidos)
     }
@@ -76,10 +92,10 @@ router.get('/mesas/:numero', validar({ params: paramsMesa, query: queryMesa }), 
 }))
 
 // Abre uma comanda nova na mesa. Fica "aguardando" até o garçom liberar.
-router.post('/mesas/:numero/comandas', limiteComandas, validar({ params: paramsMesa, body: abrirComanda }), tratar(async (req, res) => {
-    const { codigo, nome } = req.validado.body
+router.post('/mesas/:numero/comandas', validar({ params: paramsMesa, body: abrirComanda }), conferirMesa, limiteComandas, tratar(async (req, res) => {
+    const { nome } = req.validado.body
+    const mesa = req.mesa
     if (!lojaAberta()) return res.status(409).json({ error: LOJA_FECHADA })
-    const mesa = await mesaDoQr(req.validado.params.numero, codigo)
     const abertas = await Comanda.count({ where: { mesaId: mesa.id, status: EM_ABERTO } })
     if (abertas >= 12) return res.status(409).json({ error: 'Esta mesa já tem muitas comandas abertas. Chame o garçom.' })
     const comanda = await Comanda.create({ mesaId: mesa.id, nome, chave: novaChave() })
@@ -87,11 +103,13 @@ router.post('/mesas/:numero/comandas', limiteComandas, validar({ params: paramsM
     res.status(201).json({ chave: comanda.chave, ...(await comandaParaCliente(comanda)) })
 }))
 
-// Entra numa comanda que já existe na mesa (ex.: amigos pedindo na mesma conta)
-router.post('/mesas/:numero/comandas/:id/entrar', limiteComandas, validar({ params: paramsMesaComanda, body: entrarComanda }), tratar(async (req, res) => {
-    const mesa = await mesaDoQr(req.validado.params.numero, req.validado.body.codigo)
-    const comanda = await Comanda.findOne({ where: { id: req.validado.params.id, mesaId: mesa.id, status: EM_ABERTO } })
-    if (!comanda) return res.status(404).json({ error: 'Essa comanda já foi fechada. Abra uma nova.' })
+// Entra numa comanda que já existe na mesa (ex.: amigos pedindo na mesma conta).
+// Pede o PIN: uma foto antiga do QR Code não basta para pedir na conta dos outros.
+router.post('/mesas/:numero/comandas/:id/entrar', validar({ params: paramsMesaComanda, body: entrarComanda }), conferirMesa, conferirComandaDaMesa, limitePin, tratar(async (req, res) => {
+    const { comanda, mesa } = req
+    if (!iguais(pinDaChave(comanda.chave), req.validado.body.pin)) {
+        return res.status(403).json({ error: 'PIN errado. Peça o número para quem abriu a comanda.' })
+    }
     comanda.mesa = mesa
     res.json({ chave: comanda.chave, ...(await comandaParaCliente(comanda)) })
 }))
@@ -103,8 +121,8 @@ router.get('/comandas/:id', validar({ params: paramsComanda, query: queryComanda
 }))
 
 // O cliente envia itens para a comanda. Nome e preço vêm do cardápio do banco.
-router.post('/comandas/:id/pedidos', limitePedidosMesa, validar({ params: paramsComanda, body: pedidoNaMesa }), tratar(async (req, res) => {
-    const comanda = await comandaDaChave(req.validado.params.id, req.validado.body.chave)
+router.post('/comandas/:id/pedidos', validar({ params: paramsComanda, body: pedidoNaMesa }), conferirChave, limitePedidosMesa, tratar(async (req, res) => {
+    const { comanda } = req
     if (comanda.status === 'fechada') return res.status(409).json({ error: 'Essa comanda já foi fechada. Abra uma nova pelo QR Code da mesa.' })
     if (!lojaAberta()) return res.status(409).json({ error: LOJA_FECHADA })
 
@@ -138,6 +156,7 @@ router.get('/painel/mesas', autenticarEquipe, tratar(async (req, res) => {
             id: c.id,
             nome: c.nome,
             status: c.status,
+            pin: pinDaChave(c.chave),
             criadaEm: new Date(c.createdAt).getTime(),
             pedidos: c.pedidos.map(pedidoParaApi),
             total: totalDe(c.pedidos)

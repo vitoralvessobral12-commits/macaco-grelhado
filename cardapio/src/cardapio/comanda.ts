@@ -7,7 +7,7 @@ import type { ItemPedido } from './pedidos'
 
 export type StatusComanda = 'aguardando' | 'aberta' | 'fechada'
 export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; total: number; etapa: number; cancelado?: boolean }
-export type Comanda = { id: number; nome: string; mesa: number; status: StatusComanda; pedidos: PedidoMesa[]; total: number }
+export type Comanda = { id: number; nome: string; mesa: number; status: StatusComanda; pin: string; pedidos: PedidoMesa[]; total: number }
 export type MesaAberta = { numero: number; aberta: boolean; comandas: { id: number; nome: string; status: StatusComanda }[] }
 
 // O que fica no celular
@@ -71,8 +71,8 @@ export const verMesa = (numero: number, codigo: string) =>
 export const abrirComanda = (numero: number, codigo: string, nome: string) =>
   chamar<Comanda & { chave: string }>(`/mesas/${numero}/comandas`, { method: 'POST', body: JSON.stringify({ codigo, nome }) })
 
-export const entrarNaComanda = (numero: number, codigo: string, id: number) =>
-  chamar<Comanda & { chave: string }>(`/mesas/${numero}/comandas/${id}/entrar`, { method: 'POST', body: JSON.stringify({ codigo }) })
+export const entrarNaComanda = (numero: number, codigo: string, id: number, pin: string) =>
+  chamar<Comanda & { chave: string }>(`/mesas/${numero}/comandas/${id}/entrar`, { method: 'POST', body: JSON.stringify({ codigo, pin }) })
 
 export const verComanda = (c: MinhaComanda) => chamar<Comanda>(`/comandas/${c.id}?chave=${c.chave}`)
 

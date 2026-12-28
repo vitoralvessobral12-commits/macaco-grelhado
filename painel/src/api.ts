@@ -178,7 +178,7 @@ export const brl = (v: number) => v.toLocaleString('pt-BR', { style: 'currency',
 
 // ---------- Mesas (comanda pelo QR Code da mesa) ----------
 export type PedidoMesa = { id: number; criadoEm: number; itens: ItemPedido[]; total: number; etapa: number; cancelado?: boolean }
-export type ComandaPainel = { id: number; nome: string; status: 'aguardando' | 'aberta'; criadaEm: number; pedidos: PedidoMesa[]; total: number }
+export type ComandaPainel = { id: number; nome: string; status: 'aguardando' | 'aberta'; pin: string; criadaEm: number; pedidos: PedidoMesa[]; total: number }
 export type MesaPainel = { numero: number; comandas: ComandaPainel[] }
 
 export const listarMesas = (acesso: Acesso = 'painel') => chamar<MesaPainel[]>('/painel/mesas', {}, acesso)

@@ -22,6 +22,8 @@ export default function MesaPage() {
   const [atual, setAtual] = useState<MinhaComanda | null>(null)
   const [nome, setNome] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  const [escolhida, setEscolhida] = useState<number | null>(null) // comanda esperando o PIN
+  const [pin, setPin] = useState('')
 
   useEffect(() => {
     let ativo = true
@@ -71,12 +73,21 @@ export default function MesaPage() {
     }
   }
 
-  const entrar = async (id: number) => {
+  const escolher = (id: number) => {
+    setEscolhida(escolhida === id ? null : id)
+    setPin('')
+    setErro('')
+  }
+
+  const entrar = async (e: FormEvent, id: number) => {
+    e.preventDefault()
+    if (!/^\d{4}$/.test(pin)) return setErro('Digite o PIN de 4 números da comanda.')
     setOcupado(true)
     setErro('')
     try {
-      entrarCom(await entrarNaComanda(numero, codigo, id))
+      entrarCom(await entrarNaComanda(numero, codigo, id, pin))
     } catch (e) {
+      setPin('')
       setErro((e as Error).message)
     } finally {
       setOcupado(false)
@@ -127,11 +138,11 @@ export default function MesaPage() {
             {mesa.comandas.length > 0 && (
               <section className="bloco revelar">
                 <h3>Comandas desta mesa</h3>
-                <p className="mesa-dica">Vai pedir na mesma conta de alguém? Entre na comanda dela.</p>
+                <p className="mesa-dica">Vai pedir na mesma conta de alguém? Toque no nome e digite o PIN que aparece no celular dela.</p>
                 <ul className="mesa-comandas">
                   {mesa.comandas.map((c) => (
                     <li key={c.id}>
-                      <button type="button" className="mesa-comanda" disabled={ocupado} onClick={() => entrar(c.id)}>
+                      <button type="button" className="mesa-comanda" disabled={ocupado} aria-expanded={escolhida === c.id} onClick={() => escolher(c.id)}>
                         <span className="mesa-inicial" aria-hidden="true">{c.nome.trim()[0]?.toUpperCase()}</span>
                         <span className="mesa-nome">
                           <b>{c.nome}</b>
@@ -139,6 +150,22 @@ export default function MesaPage() {
                         </span>
                         <span className="mesa-entrar">Entrar</span>
                       </button>
+                      {escolhida === c.id && (
+                        <form className="mesa-pin" onSubmit={(e) => entrar(e, c.id)}>
+                          <input
+                            className="campo"
+                            aria-label={`PIN da comanda de ${c.nome}`}
+                            placeholder="PIN"
+                            inputMode="numeric"
+                            autoComplete="off"
+                            maxLength={4}
+                            autoFocus
+                            value={pin}
+                            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+                          />
+                          <button type="submit" className="btn btn-primary" disabled={ocupado || pin.length < 4}>Entrar</button>
+                        </form>
+                      )}
                     </li>
                   ))}
                 </ul>

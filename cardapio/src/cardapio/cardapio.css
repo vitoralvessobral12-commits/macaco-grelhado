@@ -369,6 +369,10 @@ svg.sugestao-pino { width: 18px; height: 18px; flex-shrink: 0; color: var(--oran
 .mesa-nome small { color: var(--muted); }
 .mesa-entrar { color: var(--yellow); font-weight: 800; font-size: .9rem; }
 .mesa-abrir { margin-top: 14px; }
+.mesa-pin { display: flex; gap: 10px; margin-top: 8px; }
+.mesa-pin .campo { flex: 1; min-width: 0; text-align: center; font-size: 1.3rem; font-weight: 800; letter-spacing: .3em; }
+.comanda-pin { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 14px 0; padding: 12px 16px; border: 1px dashed var(--yellow); border-radius: 14px; font-size: .9rem; }
+.comanda-pin b { font-size: 1.9rem; letter-spacing: .12em; color: var(--yellow); line-height: 1; }
 
 .comanda-status h2 { font-size: 2rem; }
 .comanda-status p { margin-top: 6px; opacity: .95; }
