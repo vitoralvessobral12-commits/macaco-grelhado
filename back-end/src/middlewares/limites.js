@@ -9,9 +9,22 @@ const resposta = (mensagem) => ({ error: mensagem })
 // Geral: fica na memória (é só contra enxurrada; o painel consulta muito e não vale ir ao banco a cada vez).
 // Folgado, porque o painel consulta os pedidos a cada 2 s (~450 por 15 min)
 // e o cliente acompanha o pedido a cada 3 s.
+const consultaComanda = (req) => req.method === 'GET' && req.path.startsWith('/comandas/')
 const limiteGeral = rateLimit({
     windowMs: QUINZE_MIN,
     limit: 1000,
+    skip: consultaComanda,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    message: resposta('Muitas requisições. Espere alguns minutos e tente de novo.')
+})
+
+// Celulares nas mesas: consultam a comanda a cada poucos segundos e dividem o Wi-Fi da loja (mesmo IP).
+// Têm um limite só deles, para um salão cheio não bloquear a loja.
+const limiteConsultaComanda = rateLimit({
+    windowMs: QUINZE_MIN,
+    limit: 8000,
+    skip: (req) => !consultaComanda(req),
     standardHeaders: 'draft-8',
     legacyHeaders: false,
     message: resposta('Muitas requisições. Espere alguns minutos e tente de novo.')
@@ -108,4 +121,4 @@ const limitePedidosMesa = rateLimit({
     message: resposta('Muitos pedidos seguidos nesta comanda. Chame o garçom.')
 })
 
-module.exports = { limiteComandas, limitePin, limitePedidosMesa, limiteFrete, limiteGeral, limiteLoginPainel, limiteLoginDashboard, limitePedidos, limiteExclusao }
+module.exports = { limiteComandas, limitePin, limitePedidosMesa, limiteFrete, limiteGeral, limiteConsultaComanda, limiteLoginPainel, limiteLoginDashboard, limitePedidos, limiteExclusao }

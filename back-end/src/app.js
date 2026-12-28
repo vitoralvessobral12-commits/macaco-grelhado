@@ -7,7 +7,7 @@ const cors = require('cors')
 const helmet = require('helmet')
 const sequelize = require('./database')
 require('./models')
-const { limiteGeral } = require('./middlewares/limites')
+const { limiteGeral, limiteConsultaComanda } = require('./middlewares/limites')
 const { usarBlob, PASTA_FOTOS } = require('./fotos')
 const { limparDadosAntigos } = require('./privacidade')
 const { iguais } = require('./seguranca')
@@ -67,6 +67,7 @@ app.get('/cron/lgpd', async (req, res) => {
 })
 
 app.use(limiteGeral)
+app.use(limiteConsultaComanda)
 
 // Sem o Vercel Blob (no computador), as fotos enviadas pelo painel ficam em data/fotos/
 if (!usarBlob) {
